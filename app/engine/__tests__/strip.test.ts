@@ -49,6 +49,28 @@ describe("la bande des lieux", () => {
   });
 });
 
+describe("la bande sans couloir, avec recouvrements", () => {
+  const ride: StripView = { ...view, corridor: -1, overlaps: [0, 0.22, 0] };
+
+  it("fait recouvrir l'image précédente de la part demandée", () => {
+    const [a, b, c] = layoutStrip({ ...ride, place: 0.5 });
+    expect(b.x).toBeCloseTo(a.x + a.width * 0.78);
+    expect(c.x).toBeCloseTo(b.x + b.width);
+  });
+
+  it("garde le cadrage de chaque lieu une fois arrivé", () => {
+    [0, 1, 2].forEach((place) => {
+      const rect = layoutStrip({ ...ride, place })[place];
+      expect(rect.x).toBeCloseTo((1440 - rect.width) * view.focus[place]);
+    });
+  });
+
+  it("n'agrandit aucun lieu", () => {
+    const widths = layoutStrip({ ...ride, depth: 1 }).map(({ width }) => width);
+    expect(new Set(widths).size).toBe(1);
+  });
+});
+
 describe("la lecture du défilement", () => {
   it("passe d'un lieu au suivant quand sa section traverse l'écran", () => {
     expect(placeFrom([900, 5000], 900)).toBe(0);

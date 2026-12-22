@@ -1,114 +1,43 @@
-import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { createRoot } from 'react-dom/client';
-import { HumanProtocolsSection } from '../HumanProtocolsSection';
-import { act } from 'react';
+import { describe, expect, it } from "vitest";
+import { COPY } from "@/lib/copy";
+import { EXPERIENCE_DATA } from "@/lib/experience";
+import { render } from "@/lib/testing/render";
+import { HumanProtocolsSection } from "@/sections/HumanProtocolsSection";
 
-// Mock framer-motion
-vi.mock('framer-motion', () => ({
-  motion: {
-    div: ({ children, ...props }: any) => {
-      const { initial, whileInView, viewport, transition, variants, ...rest } = props;
-      return <div {...rest}>{children}</div>;
-    },
-    h2: ({ children, ...props }: any) => {
-      const { initial, whileInView, viewport, transition, ...rest } = props;
-      return <h2 {...rest}>{children}</h2>;
-    },
-    p: ({ children, ...props }: any) => {
-      const { initial, whileInView, viewport, transition, ...rest } = props;
-      return <p {...rest}>{children}</p>;
-    },
-  },
-  useInView: () => true,
-}));
+const renderSection = () => render(<HumanProtocolsSection />).querySelector<HTMLElement>("#human-protocols")!;
 
-// Mock SectionWrapper
-vi.mock('../../components/SectionWrapper', () => ({
-  SectionWrapper: ({ children }: any) => <div>{children}</div>,
-}));
-
-// Mock BackgroundSection
-vi.mock('../../components/BackgroundSection', () => ({
-  BackgroundSection: ({ children }: any) => <div>{children}</div>,
-}));
-
-// Mock ReducedMotionProvider
-vi.mock('../../providers/ReducedMotionProvider', () => ({
-  useReducedMotion: () => ({ isReducedMotion: true }),
-}));
-
-describe('HumanProtocolsSection', () => {
-  it('should render the section title', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HumanProtocolsSection />);
-    });
-
-    expect(container.textContent).toContain('PROTOCOLES HUMAINS');
-    expect(container.textContent).toContain('Soft skills et m\u00e9thodologies de travail');
+describe("HumanProtocolsSection", () => {
+  it("annonce son sujet et se nomme par son titre", () => {
+    const section = renderSection();
+    expect(section.querySelector("h2")?.textContent).toBe("Autour de la table.");
+    expect(section.getAttribute("aria-labelledby")).toBe(section.querySelector("h2")?.id);
+    expect(section.textContent).toContain(COPY.humanProtocolsSubtitle);
   });
 
-  it('should render all 5 protocol cards', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HumanProtocolsSection />);
-    });
-
-    expect(container.textContent).toContain('ADAPTATION');
-    expect(container.textContent).toContain('SENS DU TERRAIN');
-    expect(container.textContent).toContain('FIABILIT\u00c9');
-    // L\u2019apostrophe typographique (U+2019) dans ESPRIT D\u2019\u00c9QUIPE est v\u00e9rifi\u00e9e
-    // en deux parties pour \u00e9viter les ambigu\u00eft\u00e9s d\u2019encodage
-    expect(container.textContent).toContain('ESPRIT D');
-    expect(container.textContent).toContain('\u00c9QUIPE');
-    expect(container.textContent).toContain('CURIOSIT\u00c9 APPLIQU\u00c9E');
+  it("fait parler les cinq qualités, dans l'ordre", () => {
+    const names = [...renderSection().querySelectorAll("ol > li h3")].map((name) => name.textContent);
+    expect(names).toEqual(["Adaptation", "Sens du terrain", "Fiabilité", "Esprit d’équipe", "Curiosité appliquée"]);
   });
 
-  it('should wrap each protocol card in a native div with .glass-card class', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HumanProtocolsSection />);
-    });
-
-    const glassCards = container.querySelectorAll('.glass-card');
-    expect(glassCards.length).toBe(5);
-
-    // Chaque carte doit avoir son contenu
-    expect(glassCards[0].textContent).toContain('ADAPTATION');
-    expect(glassCards[1].textContent).toContain('SENS DU TERRAIN');
+  it.each([
+    ["Adaptation", ["Xamarin", "React/FastAPI", "Angular", "Java/Swing", "SNCF"]],
+    ["Sens du terrain", ["support de 20 utilisateurs", "mise en production"]],
+    ["Fiabilité", ["JUnit", "Pytest", "scripts SQL"]],
+    ["Esprit d’équipe", ["Daily scrums", "Ekiden"]],
+    ["Curiosité appliquée", ["Devoxx", "Swarm"]],
+  ])("appuie « %s » sur des faits", (name, facts) => {
+    const speech = [...renderSection().querySelectorAll("li")].find((item) => item.querySelector("h3")?.textContent === name);
+    facts.forEach((fact) => expect(speech?.textContent).toContain(fact));
   });
 
-  it('should display protocol numbers and descriptions', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HumanProtocolsSection />);
-    });
-
-    // Num\u00e9ros des protocoles
-    expect(container.textContent).toContain('01');
-    expect(container.textContent).toContain('05');
-
-    // Descriptions partielles (v\u00e9rification que le contenu est rendu)
-    expect(container.textContent).toContain('Xamarin');
-    expect(container.textContent).toContain('Devoxx');
-    expect(container.textContent).toContain('SNCF');
+  it("relie chaque lieu cité à une mission qui existe", () => {
+    const targets = [...renderSection().querySelectorAll("a")].map((link) => link.getAttribute("href"));
+    const known = ["#missions", ...EXPERIENCE_DATA.map(({ id }) => `#experience-${id}`)];
+    expect(targets.length).toBeGreaterThanOrEqual(5);
+    targets.forEach((target) => expect(known).toContain(target));
   });
 
-  it('should render the blinking cursor indicator', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HumanProtocolsSection />);
-    });
-
-    // Le caract\u00e8re \u25b8 doit \u00eatre pr\u00e9sent pour chaque protocole
-    const cursorMatches = container.innerHTML.match(/\u25b8/g);
-    expect(cursorMatches).not.toBeNull();
-    expect(cursorMatches!.length).toBeGreaterThanOrEqual(1);
+  it("n'utilise plus de carte de verre", () => {
+    expect(renderSection().querySelector(".glass-card")).toBeNull();
   });
 });

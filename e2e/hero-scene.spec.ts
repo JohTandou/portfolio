@@ -74,7 +74,7 @@ test.describe("Navigation", () => {
 
   test("le plan s'ouvre, se ferme avec Échap et rend le focus", async ({ page }) => {
     await page.goto("/");
-    const trigger = page.getByRole("button", { name: "Plan" });
+    const trigger = page.getByRole("button", { name: "Plan", exact: true });
     await trigger.click();
     const plan = page.getByRole("dialog");
     await expect(plan.getByRole("link")).toHaveCount(10);
@@ -85,7 +85,7 @@ test.describe("Navigation", () => {
 
   test("le plan conduit au lieu choisi et la position suit", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Plan" }).click();
+    await page.getByRole("button", { name: "Plan", exact: true }).click();
     await page.getByRole("dialog").getByRole("link", { name: /Missions/ }).click();
     await expect(page.locator(".nav__place")).toHaveText("Missions", { timeout: 10000 });
     await expect(page).toHaveURL(/#missions$/);
@@ -103,7 +103,7 @@ test.describe("Navigation", () => {
     const controls = [
       header.getByRole("link", { name: /retour à l’accueil/ }),
       header.getByRole("button", { name: /Activer le son/ }),
-      header.getByRole("button", { name: "Plan" }),
+      header.getByRole("button", { name: "Plan", exact: true }),
       header.getByRole("link", { name: "Contacter", exact: true }),
       page.locator("#hero").getByRole("button", { name: "Monter la charge" }),
     ];

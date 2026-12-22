@@ -1,13 +1,11 @@
 import { COPY } from "../lib/copy";
 import { formatPeriod } from "../lib/dates";
-import { EXPERIENCE_DATA } from "../lib/experience";
+import { companyName, EXPERIENCE_DATA } from "../lib/experience";
 import type { ExperienceEntry } from "../types";
 
 /* Expérience : on avance dans le couloir, une lampe par mission.
    Le chiffre à retenir se tient debout sur le sol mouillé ; il ne fait que
    redire, en grand, un fait écrit dans la mission. */
-
-const DISPLAY_COMPANY: Record<string, string> = { TALAN: "Talan", "HARDIS GROUP": "Hardis Group" };
 
 /** Taille de chaque chiffre, accordée à sa place dans le couloir (useVoyage). */
 const STATURES = [1, 1.12, 0.86, 1.18, 1.7];
@@ -28,7 +26,7 @@ function Mission({ entry }: { entry: ExperienceEntry }) {
   return (
     <li id={`experience-${entry.id}`} className="job" data-step="">
       <h3 className="job__title">
-        <span className="job__company" data-fall="lines">{DISPLAY_COMPANY[entry.company] ?? entry.company}</span>
+        <span className="job__company" data-fall="lines">{companyName(entry.company)}</span>
         <span className="job__client" data-fall="lines">{entry.client}</span>
       </h3>
       <p className="job__role">

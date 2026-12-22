@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { useVoyage, type VoyageShot } from "../hooks/useVoyage";
+import type { RideShot } from "../engine/ride";
+import { useVoyage } from "../hooks/useVoyage";
 
 /* ============================================================
    Le trajet : un seul cadre collant pour identité, expérience et
@@ -10,7 +11,7 @@ import { useVoyage, type VoyageShot } from "../hooks/useVoyage";
    Chaque image reste une vraie image ; la scène WebGL la recouvre.
    ============================================================ */
 
-const SHOTS: readonly (VoyageShot & { src: string })[] = [
+const SHOTS: readonly RideShot[] = [
   { src: "/backgrounds/about.jpg", mask: "/depth/about-mask.webp", focus: { wide: 0.35, narrow: 0.62 } },
   { src: "/backgrounds/professional-experience.jpg", mask: "/depth/experience-mask.webp", focus: { wide: 0.4, narrow: 0.32 } },
   { src: "/backgrounds/achievements.jpg", mask: "/depth/missions-mask.webp", focus: { wide: 0.6, narrow: 0.86 } },

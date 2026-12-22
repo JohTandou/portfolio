@@ -1,12 +1,13 @@
 /* ============================================================
-   La bande : trois lieux bout à bout, une caméra latérale.
+   La bande : des lieux bout à bout, une caméra latérale.
    Calcul pur, partagé par le DOM (images de secours) et la scène WebGL :
    les deux se superposent au pixel près, la relève est invisible.
    ============================================================ */
 
 /** Toutes les images d'origine font 3344 × 1882. */
 export const PLATE_ASPECT = 3344 / 1882;
-/** Le couloir de l'expérience : le seul lieu où la caméra avance. */
+/** Le couloir de l'expérience, dans le premier trajet : le seul lieu où la
+ *  caméra avance. */
 export const CORRIDOR = 1;
 /** Point de fuite du couloir, en part de l'image. */
 export const VANISHING_POINT = { x: 0.475, y: 0.57 };
@@ -34,11 +35,18 @@ export interface StripView {
   /** Avancée dans le couloir, de 0 à 1. */
   depth: number;
   isNarrow: boolean;
+  /** Lieu où la caméra avance, s'il y en a un. */
+  corridor?: number;
+  /** Part de l'image précédente que chaque lieu recouvre. Deux murs sombres
+   *  mis bout à bout feraient sinon un écran vide au milieu du passage. */
+  overlaps?: readonly number[];
 }
 
 const mix = (from: number, to: number, ratio: number) => from + (to - from) * ratio;
 
-export function layoutStrip({ width, height, focus, place, depth, isNarrow }: StripView): PlateRect[] {
+export function layoutStrip({
+  width, height, focus, place, depth, isNarrow, corridor = CORRIDOR, overlaps = [],
+}: StripView): PlateRect[] {
   const plateWidth = Math.max(width, height * PLATE_ASPECT);
   const plateHeight = plateWidth / PLATE_ASPECT;
   const spare = plateWidth - width;
@@ -48,15 +56,16 @@ export function layoutStrip({ width, height, focus, place, depth, isNarrow }: St
   let edge = 0;
   const overlap = isNarrow ? 0 : WALL_OVERLAP * depth * plateWidth;
   const lefts = focus.map((_, index) => {
-    if (index === CORRIDOR + 1) edge -= overlap;
+    if (index === corridor + 1) edge -= overlap;
+    edge -= (overlaps[index] ?? 0) * plateWidth;
     const left = edge;
-    edge += index === CORRIDOR ? plateWidth * zoom : plateWidth;
+    edge += index === corridor ? plateWidth * zoom : plateWidth;
     return left;
   });
   const anchor = isNarrow ? VANISHING_POINT : WALL_EDGE;
   /* L'ancre garde sa place à l'écran, quel que soit le grossissement */
   const cameras = focus.map((share, index) =>
-    lefts[index] + spare * share + (index === CORRIDOR ? anchor.x * plateWidth * (zoom - 1) : 0),
+    lefts[index] + spare * share + (index === corridor ? anchor.x * plateWidth * (zoom - 1) : 0),
   );
 
   const index = Math.min(Math.max(Math.floor(place), 0), focus.length - 1);
@@ -64,10 +73,10 @@ export function layoutStrip({ width, height, focus, place, depth, isNarrow }: St
   const camera = mix(cameras[index], cameras[next], place - index);
 
   return focus.map((_, plate) => {
-    const scale = plate === CORRIDOR ? zoom : 1;
+    const scale = plate === corridor ? zoom : 1;
     return {
       x: lefts[plate] - camera,
-      y: plate === CORRIDOR ? y + anchor.y * plateHeight * (1 - scale) : y,
+      y: plate === corridor ? y + anchor.y * plateHeight * (1 - scale) : y,
       width: plateWidth * scale,
       height: plateHeight * scale,
     };

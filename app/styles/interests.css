@@ -1,0 +1,181 @@
+/* Intérêts : trois viseurs dans la même rue. */
+
+.interests {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  column-gap: 1.5rem;
+  align-items: start;
+  padding: 24svh var(--gutter) 30svh;
+}
+/* La rue s'enfonce dans la nuit avant le lieu suivant */
+.interests::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 28svh;
+  background: linear-gradient(180deg, transparent, var(--color-bg-deep) 92%);
+  pointer-events: none;
+}
+.interests__veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent, rgb(10 14 20 / 0.62) 36svh);
+  pointer-events: none;
+}
+.interests__head { position: sticky; top: 24svh; }
+.interests__title {
+  margin-left: -0.04em;
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 7.4vw, 9rem);
+  font-weight: 700;
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+}
+.interests__intro { margin-top: 1.25rem; font-size: var(--t-corps); line-height: 1.55; }
+
+.interests__lenses {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
+  column-gap: clamp(1.5rem, 6vw, 7rem);
+  row-gap: 13svh;
+  align-items: start;
+}
+.lens--framing { position: relative; z-index: 1; grid-column: 1 / -1; width: 76%; margin-top: -8svh; }
+.lens--loop { margin-top: 9svh; }
+
+.lens__frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: clip;
+  user-select: none;
+}
+/* Repères de visée aux quatre coins */
+.lens__frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  --trait: var(--color-text-high) 0 1.5rem, transparent 0 calc(100% - 1.5rem), var(--color-text-high) 0;
+  background:
+    linear-gradient(90deg, var(--trait)) 0 0 / 100% 2px,
+    linear-gradient(90deg, var(--trait)) 0 100% / 100% 2px,
+    linear-gradient(180deg, var(--trait)) 0 0 / 2px 100%,
+    linear-gradient(180deg, var(--trait)) 100% 0 / 2px 100%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+.lens--framing .lens__frame { aspect-ratio: 21 / 9; cursor: grab; touch-action: none; }
+.lens--framing .lens__frame[data-held] { cursor: grabbing; }
+.lens--rally .lens__frame { aspect-ratio: 3 / 4; cursor: pointer; touch-action: manipulation; }
+.lens--loop .lens__frame { aspect-ratio: 1; }
+.lens__cutout { display: none; }
+.lens__drawing { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lens__drawing path { fill: none; stroke: rgb(230 230 230 / 0.6); stroke-width: 1.5; }
+.thirds path { stroke: rgb(230 230 230 / 0.32); stroke-width: 1; }
+.lens__grip {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1rem;
+  padding: 0.35rem 0.7rem;
+  background: var(--color-bg-deep);
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  transition: translate 0.35s var(--chute);
+}
+@media (hover: hover) { .lens--framing .lens__frame:hover .lens__grip { translate: 0 0.4rem; } }
+.lens--framing .lens__frame:focus-visible .lens__grip { translate: 0 0.4rem; }
+
+.lens__caption { text-shadow: 0 0 1rem #0a0e14; display: grid; justify-items: start; gap: 0.35rem; margin-top: 1rem; }
+.lens__caption h3 { font-family: var(--font-display); font-size: var(--t-m); font-weight: 700; line-height: 1.1; }
+.lens__caption p { max-width: 30em; font-size: var(--t-corps); line-height: 1.5; text-wrap: pretty; }
+.lens__caption .button { text-shadow: none; margin-top: 0.75rem; }
+.lens__caption .lens__message { min-height: 3em; margin-top: 0.4rem; }
+
+/* L'échange */
+.court { stroke: rgb(230 230 230 / 0.75) !important; }
+.arc { stroke: rgb(230 230 230 / 0.85) !important; stroke-dasharray: 2 9; stroke-linecap: round; }
+.ball circle { fill: var(--color-accent-1); }
+.ball path { stroke: rgb(10 14 20 / 0.6); }
+[data-phase="waiting"] .ball { visibility: hidden; }
+[data-phase="returned"] .ball circle { fill: var(--color-primary); }
+.lens__score {
+  position: absolute;
+  top: 0.75rem;
+  left: 1.1rem;
+  font-family: var(--font-display);
+  font-size: clamp(4rem, 7vw, 7.5rem);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: var(--color-accent-1);
+  text-shadow: 0 0 1.5rem #0a0e14;
+  animation: compte 0.45s var(--chute);
+}
+.lens__score small { margin-left: 0.15em; font-size: 0.32em; letter-spacing: 0; }
+
+/* La boucle */
+.pads {
+  position: absolute;
+  inset: 1.5rem;
+  display: grid;
+  grid-template: repeat(4, 1fr) / repeat(4, 1fr);
+  gap: 0.6rem;
+}
+.pad {
+  position: relative;
+  overflow: clip;
+  background: rgb(10 14 20 / 0.34);
+  box-shadow: inset 0 0 0 1.5px rgb(230 230 230 / 0.5);
+  cursor: pointer;
+  transition: translate 0.1s linear, box-shadow 0.1s linear;
+}
+.pad::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #3ecfb2, #2aa88f);
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0.3s var(--chute);
+}
+/* Grosse caisse : case pleine. Claquement : la moitié haute seulement. */
+.pad[data-hit="1"]::before { clip-path: inset(0); }
+.pad[data-hit="2"]::before { clip-path: inset(0 0 58% 0); background: linear-gradient(180deg, #e6e6e6, #9ca3af); }
+.pad[data-now="true"] { box-shadow: inset 0 0 0 4px var(--color-accent-1); translate: 0 3px; }
+.pad[data-now="true"]::before { filter: brightness(1.25); }
+.pad:active { translate: 0 2px; }
+@media (hover: hover) { .pad:hover { box-shadow: inset 0 0 0 3px var(--color-text-high); } }
+
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .interests { display: block; padding-bottom: 5rem; }
+  .interests::after { display: none; }
+  .interests__veil { display: none; }
+  .interests__head { position: relative; top: 0; }
+  .interests__title { font-size: clamp(2.75rem, 13vw, 5.5rem); }
+  .interests__lenses {
+    display: flex;
+    gap: 1.25rem;
+    margin: 2rem -1.25rem 0;
+    padding: 0 1.25rem 0.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1.25rem;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .lens { flex: 0 0 min(78vw, 22rem); margin: 0; scroll-snap-align: start; }
+  .lens--framing { order: 3; }
+  .lens .lens__frame { aspect-ratio: 1; }
+  .lens--framing .lens__frame { aspect-ratio: 21 / 14; cursor: default; touch-action: auto; pointer-events: none; }
+  .lens__grip { display: none; }
+  .lens__cutout { position: absolute; inset: 0; display: block; }
+  .lens__cutout::after { content: ""; position: absolute; inset: 0; background: rgb(10 14 20 / 0.2); }
+  .lens__cutout img { object-fit: cover; object-position: var(--focus); }
+  .lens__score { font-size: 5rem; }
+}
+/* Image fixe et nette : les légendes ont besoin d'un voile plus dense */
+@media (prefers-reduced-motion: reduce) {
+  .interests__veil { background: linear-gradient(180deg, transparent, rgb(10 14 20 / 0.82) 36svh); }
+}

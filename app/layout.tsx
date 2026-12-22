@@ -8,6 +8,11 @@ import "./styles/voyage.css";
 import "./styles/identity.css";
 import "./styles/experience.css";
 import "./styles/missions.css";
+import "./styles/passage.css";
+import "./styles/team.css";
+import "./styles/tools.css";
+import "./styles/languages.css";
+import "./styles/interests.css";
 
 import { satoshi } from "./fonts";
 import { ReducedMotionProvider } from "./providers/ReducedMotionProvider";

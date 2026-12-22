@@ -1,0 +1,75 @@
+/* Langues : trois lignes géantes. La graisse suit le niveau. */
+
+.tongues {
+  display: grid;
+  align-content: start;
+  min-height: 116svh;
+  padding: 6.75rem var(--gutter) 16svh;
+}
+/* Le hall s'assombrit derrière les phrases, pas derrière le titre */
+.tongues::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent, rgb(10 14 20 / 0.76) 24%, rgb(10 14 20 / 0.8) 80%, transparent);
+}
+.tongues > * { position: relative; }
+.tongues__head {
+  display: grid;
+  grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
+  align-items: end;
+  column-gap: 2rem;
+  margin-bottom: 5svh;
+}
+.tongues__title { font-family: var(--font-display); font-size: var(--t-l); font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
+.tongues__intro { max-width: 27em; font-size: var(--t-corps); line-height: 1.5; }
+.tongues__list { display: grid; gap: clamp(1.5rem, 5svh, 3.5rem); }
+.tongue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 23vw);
+  align-items: end;
+  column-gap: 2vw;
+}
+.tongue__phrase {
+  margin-left: -0.04em;
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, min(6.3vw, 11.6svh), 9.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  cursor: default;
+}
+.tongue[data-lang="fr"] .tongue__phrase { font-weight: 700; }
+.tongue[data-lang="en"] .tongue__phrase { font-weight: 500; }
+.tongue[data-lang="es"] .tongue__phrase { font-weight: 300; }
+.tongue__part { position: relative; display: inline-block; transition: color 0.35s linear, translate 0.45s var(--chute); }
+.tongue__part::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.04em -0.02em;
+  height: 0.045em;
+  background: var(--color-primary);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.45s var(--chute);
+}
+.tongues[data-reading="true"] .tongue__part { color: var(--color-text-mid); }
+.tongues[data-reading="true"] .tongue__part[data-lit="true"] { color: var(--color-text-high); translate: 0 0.03em; }
+.tongue__part[data-lit="true"]::after { clip-path: inset(0); }
+.tongue__level { padding-bottom: 0.4rem; font-size: 1rem; line-height: 1.45; }
+.tongue__level h3 { font-family: var(--font-display); font-size: var(--t-m); font-weight: 700; line-height: 1.1; }
+.tongue__proof { color: var(--color-text-mid); }
+
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .tongues { min-height: 0; padding-bottom: 6rem; }
+  .tongues::before { display: none; }
+  .tongues__head { grid-template-columns: minmax(0, 1fr); row-gap: 1rem; margin-bottom: 2.5rem; }
+  .tongues__title { font-size: clamp(2.25rem, 10.5vw, 4rem); }
+  .tongues__list { gap: 3.25rem; }
+  .tongue { grid-template-columns: minmax(0, 1fr); row-gap: 1rem; }
+  .tongue__phrase { font-size: clamp(2.75rem, 14vw, 6rem); white-space: normal; }
+  .tongue__phrase br { display: none; }
+}
+/* Image fixe : le hall garde toute sa lumière derrière le titre, le voile monte plus haut */
+@media (prefers-reduced-motion: reduce) {
+  .tongues::before { background: linear-gradient(180deg, transparent, rgb(10 14 20 / 0.8) 9%, rgb(10 14 20 / 0.8) 80%, transparent); }
+}

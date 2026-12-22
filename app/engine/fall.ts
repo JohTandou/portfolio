@@ -45,6 +45,7 @@ export function dropTextOnArrival(root: HTMLElement) {
   /* data-late : posé sur un mur qui n'arrive qu'à la fin du trajet latéral */
   const isNarrow = window.matchMedia("(max-width: 899px), (max-aspect-ratio: 1/1)").matches;
   const late = root.querySelectorAll<HTMLElement>("[data-late]");
+  if (!late.length) return;
   if (isNarrow) {
     ScrollTrigger.batch(late, { start: "top 88%", once: true, onEnter: enter });
     return;

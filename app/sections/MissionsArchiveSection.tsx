@@ -6,6 +6,7 @@ import { useEffect, useState, type MouseEvent } from "react";
 import { describeAccess, MissionDossier } from "../components/MissionDossier";
 import { MissionPlan } from "../components/MissionPlan";
 import { registerPlugins } from "../engine/clock";
+import { NARROW } from "../engine/ride";
 import { useDossier } from "../hooks/useDossier";
 import { COPY } from "../lib/copy";
 import { formatTimeline } from "../lib/dates";
@@ -27,11 +28,15 @@ export function MissionsArchiveSection() {
     const section = sectionRef.current;
     if (!section) return;
     registerPlugins();
+    /* Sur téléphone la ligne est lue sous la fenêtre, donc plus bas : la dernière
+       mission a ainsi le temps de montrer son plan avant le départ */
+    const narrowQuery = window.matchMedia(NARROW);
+    const readingLine = () => (narrowQuery.matches ? "74%" : "62%");
     const triggers = [...section.querySelectorAll<HTMLElement>("[data-mission]")].map((row) =>
       ScrollTrigger.create({
         trigger: row,
-        start: "top 62%",
-        end: "bottom 62%",
+        start: () => `top ${readingLine()}`,
+        end: () => `bottom ${readingLine()}`,
         onToggle: ({ isActive }) => isActive && setAimedId(row.dataset.mission!),
       }),
     );

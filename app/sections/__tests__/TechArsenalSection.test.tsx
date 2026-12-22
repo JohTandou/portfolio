@@ -1,83 +1,55 @@
-import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { createRoot } from 'react-dom/client';
-import { act } from 'react';
-import { TechArsenalSection } from '../TechArsenalSection';
+import { act } from "react";
+import { describe, expect, it } from "vitest";
+import { COPY } from "@/lib/copy";
+import { render } from "@/lib/testing/render";
+import { CABLES, PROJECTS, projectsUsing, TOOLS } from "@/lib/wiring";
+import { TechArsenalSection } from "@/sections/TechArsenalSection";
 
-// Mock framer-motion
-vi.mock('framer-motion', () => ({
-  motion: {
-    h2: ({ children, ...props }: any) => <h2 {...props}>{children}</h2>,
-    p: ({ children, ...props }: any) => <p {...props}>{children}</p>,
-    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  },
-}));
+const renderSection = () => render(<TechArsenalSection />).querySelector<HTMLElement>("#tech-arsenal")!;
+const plug = (section: HTMLElement, name: string) =>
+  [...section.querySelectorAll<HTMLButtonElement>(".plug")].find((button) => button.querySelector(".plug__name")?.textContent === name)!;
+const litNames = (section: HTMLElement) =>
+  [...section.querySelectorAll('.plug[data-state="lit"] .plug__name')].map((name) => name.textContent);
+const readout = (section: HTMLElement) => section.querySelector(".board__readout")?.textContent;
 
-// Mock components
-vi.mock('../components/SectionWrapper', () => ({
-  SectionWrapper: ({ children }: any) => <div>{children}</div>,
-}));
-vi.mock('../components/TechIcon', () => ({
-  TechIcon: ({ label }: any) => <span>{label}</span>,
-}));
-vi.mock('../components/BackgroundSection', () => ({
-  BackgroundSection: ({ children }: any) => <div>{children}</div>,
-}));
-
-describe('TechArsenalSection', () => {
-  it('should render the section title and the 3 category groups', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<TechArsenalSection />);
-    });
-    
-    expect(container.textContent).toContain('ARSENAL TECH');
-    // Titre de section
-    expect(container.textContent).toContain('Stack, outils et compétences techniques');
-    // Les 3 groupes
-    expect(container.textContent).toContain('PROFESSIONNEL');
-    expect(container.textContent).toContain('PRODUITS LIVRÉS');
-    expect(container.textContent).toContain('AI & AUTOMATION');
+describe("TechArsenalSection", () => {
+  it("annonce son sujet et ses trois familles d'outils", () => {
+    const section = renderSection();
+    expect(section.querySelector("h2")?.textContent).toBe("Chaque outil, et là où il a servi.");
+    expect(section.textContent).toContain(COPY.techArsenalSubtitle);
+    const groups = [...section.querySelectorAll(".board h3")].map((title) => title.textContent);
+    expect(groups[0]).toBe("Professionnel");
+    expect(groups[1]).toContain("Produits livrés");
+    expect(groups[2]).toBe("IA et automatisation");
   });
 
-  it('should render tech items from each group', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<TechArsenalSection />);
-    });
-
-    // Groupe PROFESSIONNEL
-    expect(container.textContent).toContain('Java');
-    expect(container.textContent).toContain('TypeScript');
-    expect(container.textContent).toContain('React');
-    expect(container.textContent).toContain('Angular');
-    expect(container.textContent).toContain('Oracle SQL');
-    expect(container.textContent).toContain('Pytest');
-    expect(container.textContent).toContain('Maven');
-    expect(container.textContent).toContain('Git');
-
-    // Groupe PRODUITS LIVRÉS
-    expect(container.textContent).toContain('Supabase');
-    expect(container.textContent).toContain('Flutter');
-    expect(container.textContent).toContain('Xamarin');
-
-    // Groupe AI & AUTOMATION
-    expect(container.textContent).toContain('OpenCode');
-    expect(container.textContent).toContain('Claude Code');
-    expect(container.textContent).toContain('Codex');
-    expect(container.textContent).toContain('OpenClaw');
+  it("affiche tous les outils et tous les projets, dans le tableau comme dans la liste", () => {
+    const section = renderSection();
+    TOOLS.forEach((tool) => expect(plug(section, tool)).toBeDefined());
+    PROJECTS.forEach(({ name }) => expect(plug(section, name)).toBeDefined());
+    const listed = [...section.querySelectorAll(".tools__list dt")].map((term) => term.textContent);
+    expect(listed.sort()).toEqual([...TOOLS].sort());
   });
 
-  it('should wrap each category in a glass-card container', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<TechArsenalSection />);
-    });
+  it("tire un câble par usage réel, Java branché au départ", () => {
+    const section = renderSection();
+    expect(section.querySelectorAll("[data-cable]")).toHaveLength(CABLES.length);
+    expect(plug(section, "Java").getAttribute("aria-pressed")).toBe("true");
+    expect(litNames(section)).toEqual(projectsUsing("Java").map(({ name }) => name));
+  });
 
-    const glassCards = container.querySelectorAll('.glass-card');
-    expect(glassCards.length).toBe(3);
+  it("montre, au clic sur un projet, les outils qui l'ont construit", () => {
+    const section = renderSection();
+    act(() => plug(section, "TopSeeker").click());
+    expect(plug(section, "TopSeeker").getAttribute("aria-pressed")).toBe("true");
+    expect(litNames(section)).toEqual(["Next.js", "FastAPI", "Supabase"]);
+    expect(readout(section)).toBe("3outilspour TopSeeker");
+  });
+
+  it("dit franchement quand un outil n'a servi à aucun projet listé", () => {
+    const section = renderSection();
+    act(() => plug(section, "Codex").click());
+    expect(litNames(section)).toEqual([]);
+    expect(readout(section)).toContain("Codex ne figure dans la pile d’aucun de ces projets.");
   });
 });

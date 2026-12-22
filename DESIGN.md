@@ -23,22 +23,22 @@ Constat fait sur les fichiers, qui structure toute la refonte :
 
 ### Mesures (build de production, `shoot.mjs` et `audit.mjs`)
 
-| Mesure | Avant | Cible | Lot 1 | Lot 2 |
-|---|---|---|---|---|
-| LCP mobile bridé | 1 808 ms | < 2 500 ms | 1 936 ms | 2 008 ms |
-| CLS mobile | 0,037 | < 0,05 | 0,006 | 0 : la place du bouton de charge est réservée dès le premier affichage |
-| Premier écran stable, mobile | 10,7 s | < 4 s hors pluie ambiante | non mesurable : la pluie ne s'arrête jamais. Allumage plafonné à 2,6 s, testé | inchangé |
-| Vidéo préchargée sans être affichée | 7,8 Mo | 0 | 0 | 0 |
-| JS (gzip) | 213 Ko | ≤ 230 Ko, dont WebGL différé | **267 Ko** : framer-motion cohabite avec GSAP jusqu'au lot 5 | **281 Ko** : scène du trajet et GSAP Flip en plus, framer-motion sort au lot 5 |
-| Violations axe sérieuses | 1 (carrousel inaccessible au clavier) | 0 | 0 | 0 |
-| Nœuds de contraste à vérifier | 185 | tous vérifiés | 361, texte sur image, lus sur captures pour le hero et la navigation | 240, texte sur image. Trois dossiers sur six mesurés au pixel : au moins 4,7:1 |
-| Textes cachés en mouvement réduit | 14 | 0 | 0 | 0 |
-| Cibles tactiles trop petites | 7, dont des points de 8 px | 0 | carrousels et liens de missions, refaits au lot 2 | 0 |
-| Tests unitaires | 316 / 316 | au vert | 332 / 332 | 333 / 333 |
-| E2E chromium (ordinateur + mobile) | 32 / 32 | au vert | 54 / 54 | 66 / 66 |
-| Critique externe | non notée | ≥ 8 partout | **7,7** à la 3e et dernière passe (7,0 puis 6,7 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées | **7,0** à la 3e et dernière passe (6,7 puis 7,0 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées |
-| E2E webkit | non mesuré, navigateur absent | au vert | non mesuré, navigateur absent | non mesuré, navigateur absent |
-| Lint | non configuré : `next lint` pose une question interactive | configuré et au vert | 0 erreur, 3 avertissements | 0 erreur |
+| Mesure | Avant | Cible | Lot 1 | Lot 2 | Lot 3 |
+|---|---|---|---|---|---|
+| LCP mobile bridé | 1 808 ms | < 2 500 ms | 1 936 ms | 2 008 ms | 2 020 ms |
+| CLS mobile | 0,037 | < 0,05 | 0,006 | 0 : la place du bouton de charge est réservée dès le premier affichage | 0 |
+| Premier écran stable, mobile | 10,7 s | < 4 s hors pluie ambiante | non mesurable : la pluie ne s'arrête jamais. Allumage plafonné à 2,6 s, testé | inchangé | inchangé |
+| Vidéo préchargée sans être affichée | 7,8 Mo | 0 | 0 | 0 | 0 |
+| JS (gzip) | 213 Ko | ≤ 230 Ko, dont WebGL différé | **267 Ko** : framer-motion cohabite avec GSAP jusqu'au lot 5 | **281 Ko** : scène du trajet et GSAP Flip en plus, framer-motion sort au lot 5 | **286 Ko** : second trajet, câblage, jeux et batterie en plus, framer-motion sort au lot 5 |
+| Violations axe sérieuses | 1 (carrousel inaccessible au clavier) | 0 | 0 | 0 | 0 |
+| Nœuds de contraste à vérifier | 185 | tous vérifiés | 361, texte sur image, lus sur captures pour le hero et la navigation | 240, texte sur image. Trois dossiers sur six mesurés au pixel : au moins 4,7:1 | Textes des quatre sections mesurés au pixel sur ordinateur, téléphone et mouvement réduit : aucun sous le seuil AA |
+| Textes cachés en mouvement réduit | 14 | 0 | 0 | 0 | 0 |
+| Cibles tactiles trop petites | 7, dont des points de 8 px | 0 | carrousels et liens de missions, refaits au lot 2 | 0 | 0 |
+| Tests unitaires | 316 / 316 | au vert | 332 / 332 | 333 / 333 | 357 / 357 |
+| E2E chromium (ordinateur + mobile) | 32 / 32 | au vert | 54 / 54 | 66 / 66 | 82 / 82 |
+| Critique externe | non notée | ≥ 8 partout | **7,7** à la 3e et dernière passe (7,0 puis 6,7 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées | **7,0** à la 3e et dernière passe (6,7 puis 7,0 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées | **7,3** à la 3e et dernière passe (7,3 puis 7,0 avant). Équipe 6, outils 8, langues 8, intérêts 7. Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées |
+| E2E webkit | non mesuré, navigateur absent | au vert | non mesuré, navigateur absent | non mesuré, navigateur absent | non mesuré, navigateur absent |
+| Lint | non configuré : `next lint` pose une question interactive | configuré et au vert | 0 erreur, 3 avertissements | 0 erreur | 0 erreur, 2 avertissements |
 
 Seule erreur console : le script Vercel Analytics, absent hors Vercel. À isoler en local, pas à masquer.
 
@@ -283,7 +283,7 @@ Aucune capture des projets n'est fournie, et il n'y en aura pas de fausse. Chaqu
 │░░░░░░░░░░░░░░░░░░░░░│▓          phrase et preuves │  largeurs inégales
 ```
 
-Cinq prises de parole. Les lieux cités (Hardis, SNCF, Devoxx) sont soulignés et renvoient à la mission correspondante quand elle existe sur la page.
+Cinq prises de parole : une phrase qui affirme, une phrase qui prouve. Pendant chacune, une personne différente prend la lumière dans la salle. La caméra s'approche d'un orateur à l'autre, puis recule pour la constellation : un plan par prise de parole. L'arête du mur, elle, ne bouge pas, car le texte est posé juste après ; la ville s'y reflète et s'éteint. Les lieux cités (Hardis, SNCF, R&D) sont soulignés et renvoient à la mission qui les prouve.
 
 ### 6. Compétences
 
@@ -294,7 +294,7 @@ Cinq prises de parole. Les lieux cités (Hardis, SNCF, Devoxx) sont soulignés e
 │ Claude Code ○  outillage quotidien                           │
 ```
 
-Les câbles sont **calculés** à partir des piles d'`experience.ts` et de `missions.ts`. Choisir un outil allume ses câbles et ses projets, et l'inverse. Un outil sans projet dans les données n'a pas de câble : aucun lien inventé. Les trois catégories restent. Mobile : liste d'outils, chacun suivi de ses projets en toutes lettres.
+Les câbles sont **calculés** à partir des piles d'`experience.ts` et de `missions.ts`. Choisir un outil allume ses câbles et ses projets, et l'inverse. Un outil sans projet dans les données n'a pas de câble : aucun lien inventé, et la page le dit en toutes lettres. Les trois catégories restent. Les câbles pendent, se tendent quand on choisit un outil et vibrent quand le curseur les traverse ; une onde de lumière part alors du fond de la salle. Mobile : liste d'outils, chacun suivi de ses projets en toutes lettres.
 
 ### 7. Langues
 
@@ -305,7 +305,7 @@ Les câbles sont **calculés** à partir des piles d'`experience.ts` et de `miss
 │ Construyo aplicaciones que resisten la realidad.     │  B1
 ```
 
-La phrase traduite prouve mieux qu'une jauge. Sous chaque ligne : niveau, certificat, année. Attributs `lang` posés. **Les deux traductions sont à valider par Joh.**
+La phrase traduite prouve mieux qu'une jauge. En regard de chaque ligne : niveau, certificat, année. Attributs `lang` posés. **L'épaisseur des lettres suit le niveau** (700, 500, 300) et les morceaux qui se répondent s'éclairent ensemble. Traductions validées par Joh.
 
 ### 8. Centres d'intérêt
 
@@ -316,7 +316,9 @@ La phrase traduite prouve mieux qu'une jauge. Sous chaque ligne : niveau, certif
 │▓                 Tennis     │1:1│  Photo, montage │
 ```
 
-Trois viseurs découpés dans **la même image** : « cadrer le réel, le couper, le ré-assembler ». Chacun porte le tracé de sa discipline : trajectoire de balle, grille de 16 pas, règle des tiers. On peut déplacer le viseur photo. Mobile : défilement horizontal natif.
+Trois viseurs découpés dans **la même image** : « cadrer le réel, le couper, le ré-assembler ». Chacun porte le tracé de sa discipline : trajectoire de balle, grille de 16 pas, règle des tiers. Chacun est un geste à essayer : déplacer le cadre photo (souris ou flèches), renvoyer une balle qui part sans prévenir et lire son vrai temps de réaction, monter une boucle de seize pas. Hors des viseurs, la rue est floue et la pluie passe ; dedans, l'image est nette et sèche. Le son est synthétisé sur place, seulement après un clic. Mobile : défilement horizontal natif, cadre photo fixe.
+
+**Deux trajets, un seul plan (lot 3).** Un cadre collant unique pour sept sections aurait gardé neuf grandes images en mémoire. Un second trajet prend donc le relais du premier sur la même image, au pixel près : un test compare les deux cadres.
 
 ### 9. Objectifs
 
@@ -385,7 +387,9 @@ app/engine/
   clock.ts      ticker GSAP -> Lenis -> ScrollTrigger -> scène (une seule horloge)
   journey.ts    pilote : lieu (0 à 9), exposition, charge, anneaux
   easing.ts     chute, réponse
+  ride.ts       la conduite d'un trajet : cadre collant, caméra, relais, scène à la demande
   strip.ts      la bande des lieux : calcul pur, commun au DOM et au shader
+  reflex.ts, drums.ts   verdict du réflexe, boucle synthétisée
   fall.ts       chute des textes, partagée par toutes les sections
 app/scene/      chargé en différé, après le premier rendu du hero
   stage.ts      canvas OGL unique, logé dans le lieu affiché ; densité 2 / 1,5
@@ -394,13 +398,17 @@ app/scene/      chargé en différé, après le premier rendu du hero
   name.ts       le nom en miroir de la ville ; nameField.ts prépare ses arêtes
   pace.ts       palier adaptatif
   rig.ts        le canvas unique, prêté au lieu qui occupe l'écran
-  voyage.ts     scène du trajet identité, expérience, missions
+  trip.ts       ce que les deux trajets partagent ; envoie une image par affichage
+  voyage.ts     premier trajet : identité, expérience, missions
+  passage.ts    second trajet : équipe, outils, langues, intérêts ; shader dans district.ts
+  chunks.ts     morceaux de shader communs
   glass.ts      gouttes et réfraction sur vitre, sol mouillé, lampes
   obstacles.ts  carte des impacts tirée des textes réels, refaite au redimensionnement
+app/lib/wiring.ts   câblage outils, projets, calculé depuis les piles
 public/depth/   masques dérivés, dans de nouveaux fichiers
 ```
 
-- **Trajet.** Un seul cadre collant pour trois sections. On défile vers le bas, la caméra file sur le côté. La scène WebGL dessine d'abord les images exactement à leur place, puis leur rend la vie : l'échange avec les `<img>` ne se voit pas.
+- **Trajet.** Un cadre collant pour trois ou quatre sections. On défile vers le bas, la caméra file sur le côté. La scène WebGL dessine d'abord les images exactement à leur place, puis leur rend la vie : l'échange avec les `<img>` ne se voit pas.
 - Aucun `overflow` sur la page quand un calque s'ouvre : il décroche les cadres collants.
 - Les gouttes sont calculées dans le shader de sommets ; le CPU n'écrit que des uniforms.
 - **Palier adaptatif** (`pace.ts`). Au-delà de 20 ms par image pendant 0,7 s, on baisse la densité, puis les gouttes. Avant d'effacer la scène, on tente encore la qualité plancher. Un sacrifice inutile est rendu : un appareil bridé à 30 images par seconde garde toute sa qualité. Le compteur affiche le nombre réel de gouttes ; la cadence ne s'affiche qu'à partir de 50 images par seconde.
@@ -430,9 +438,10 @@ Version conçue exprès : ville allumée, pluie figée dans l'image d'origine, a
 
 ## 8. Demandes
 
+Réglées avant le lot 3 : traductions anglaise et espagnole de la section Langues.
+
 Réglées au lot 1 : navigateurs de test (Playwright 1.65.1 utilise le Chromium déjà présent, WebKit reste non mesuré), Satoshi servie par le site, configuration ESLint.
 
 En attente :
 
-1. **Traductions** anglaise et espagnole de la section Langues, à valider avant le lot 3 : « I build applications that hold up in the real world. » et « Construyo aplicaciones que resisten la realidad. »
-2. **Facultatif.** Des captures réelles de TopSeeker feraient plus pour la note de contenu que n'importe quel effet.
+1. **Facultatif.** Des captures réelles de TopSeeker feraient plus pour la note de contenu que n'importe quel effet.

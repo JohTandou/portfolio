@@ -1,4 +1,6 @@
 import { Mesh, Program, Triangle, type OGLRenderingContext, type Texture } from "ogl";
+import { PANE, RANDOM, TRIP_VERTEX, WATER } from "./chunks";
+import { tripUniforms } from "./trip";
 
 /* ============================================================
    À l'abri : la pluie ne tombe plus, elle coule sur les vitres.
@@ -7,16 +9,6 @@ import { Mesh, Program, Triangle, type OGLRenderingContext, type Texture } from 
    Masques (public/depth/*-mask.webp) : rouge = vitre, vert = sol
    mouillé, bleu = premier plan.
    ============================================================ */
-
-const VERTEX = /* glsl */ `#version 300 es
-in vec2 uv;
-in vec2 position;
-uniform vec2 uResolution;
-out vec2 vPixel;
-void main() {
-  vPixel = vec2(uv.x, 1. - uv.y) * uResolution;
-  gl_Position = vec4(position, 0., 1.);
-}`;
 
 const FRAGMENT = /* glsl */ `#version 300 es
 precision highp float;
@@ -48,13 +40,7 @@ const vec3 LAMPS[5] = vec3[5](
   vec3(.3960, .6150, .020), vec3(.4140, .6050, .015)
 );
 
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-vec3 hash3(vec2 p) { return vec3(hash(p), hash(p + 17.3), hash(p + 41.7)); }
-float luminance(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
+${RANDOM}
 
 vec3 plate(int index, vec2 uv, float lod) {
   uv = clamp(uv, vec2(.001), vec2(.999));
@@ -68,40 +54,8 @@ vec3 maskOf(int index, vec2 uv) {
   return textureLod(tMask2, uv, 0.).rgb;
 }
 
-/* Épaisseur d'eau en un point de la vitre. p.y vaut 1 sur la hauteur de l'image. */
-float water(vec2 p) {
-  float depth = 0.;
-
-  /* Gouttes posées : elles grossissent, puis s'évaporent */
-  vec2 grid = p * uGrain;
-  vec2 id = floor(grid);
-  vec3 seed = hash3(id);
-  float life = fract(uTime * .035 * (.4 + seed.z) + seed.x * 9.);
-  float size = .05 + .17 * seed.y * seed.y * smoothstep(0., .25, life) * smoothstep(1., .8, life);
-  vec2 away = (fract(grid) - .5 - (seed.xz - .5) * .62) * vec2(1., .84);
-  depth += smoothstep(size, size * .15, length(away)) * step(.35, seed.z);
-
-  /* Coulures : la goutte s'accroche, cède, file, et laisse un chapelet */
-  vec2 lane = p * vec2(uGrain * .72, uGrain * .17);
-  float column = floor(lane.x);
-  float habit = hash(vec2(column, 3.7));
-  lane.y -= uTime * .02 * (.5 + habit) + habit * 11.;
-  float row = floor(lane.y);
-  vec3 trait = hash3(vec2(column, row));
-  float clock = fract(uTime * .07 * (.5 + trait.x) + trait.y);
-  float fall = smoothstep(.10, .24, clock) * .3 + smoothstep(.42, .50, clock) * .2 + smoothstep(.66, .92, clock) * .5;
-  float shown = step(.52, trait.z) * smoothstep(0., .06, clock) * smoothstep(1., .94, clock);
-  float wander = sin(p.y * 17. + habit * 40.) * .09 + (trait.x - .5) * .5;
-  vec2 cell = fract(lane) - vec2(.5 + wander, .08 + fall * .82);
-  vec2 stretch = vec2(1., .72 / .17);
-  float bead = length(cell * vec2(1., 3.4));
-  depth += smoothstep(.17, .03, bead) * shown;
-  float isAbove = smoothstep(.02, -.04, cell.y) * smoothstep(-.9 * fall - .02, -.05, cell.y);
-  float pearl = fract(p.y * uGrain * 1.9) - .5;
-  float trail = smoothstep(.055, .01, length(vec2(cell.x, pearl * .2)) - .012);
-  depth += trail * isAbove * shown * .55;
-  return depth;
-}
+${WATER}
+${PANE}
 
 void main() {
   /* À quel lieu appartient ce pixel ? */
@@ -123,24 +77,8 @@ void main() {
   vec3 color = plate(index, sight, uLod);
 
   if (glass > .01) {
-    /* Averse au-dehors : de fines lignes, à peine plus claires que la nuit */
-    vec2 veil = vec2(uv.x * ASPECT * 150. + uv.y * 9., uv.y * 2.6);
-    float line = hash(vec2(floor(veil.x), 1.));
-    float gust = fract(veil.y - uTime * (1.5 + line) + line * 7.);
-    float streak = smoothstep(.5, .1, abs(fract(veil.x) - .5)) * smoothstep(.0, .5, gust) * smoothstep(1., .8, gust);
-    color += vec3(.30, .46, .46) * streak * step(.72, line) * glass * .11;
-
-    /* L'eau sur la vitre plie la lumière : sa pente dévie le regard */
-    vec2 pane = uv * vec2(ASPECT, 1.);
-    float here = water(pane);
-    vec2 stepBy = vec2(.0011, 0.);
-    vec2 slope = vec2(water(pane + stepBy.xy) - here, water(pane + stepBy.yx) - here);
-    float body = clamp(here, 0., 1.);
-    vec3 bent = plate(index, uv - slope * vec2(.09, .15), uLod + .6);
-    float rim = clamp(-slope.y * 2.2 - slope.x * .6, 0., 1.);
-    vec3 bead = bent * (1.05 + rim * .7) + vec3(.55, .74, .74) * pow(rim, 3.) * .35;
-    bead *= 1. - clamp(slope.y * 1.3, 0., .55);
-    color = mix(color, bead, smoothstep(.02, .3, body) * glass);
+    color += shower(uv, ASPECT) * glass;
+    color = throughWater(color, index, uv, ASPECT, uLod, glass);
 
     /* De rares fenêtres clignotent au loin */
     vec2 grid = uv * vec2(180., 101.);
@@ -187,28 +125,11 @@ void main() {
 
 export function createGlass(gl: OGLRenderingContext, plates: Texture[], masks: Texture[]) {
   const program = new Program(gl, {
-    vertex: VERTEX,
+    vertex: TRIP_VERTEX,
     fragment: FRAGMENT,
     depthTest: false,
     depthWrite: false,
-    uniforms: {
-      tPlate0: { value: plates[0] },
-      tPlate1: { value: plates[1] },
-      tPlate2: { value: plates[2] },
-      tMask0: { value: masks[0] },
-      tMask1: { value: masks[1] },
-      tMask2: { value: masks[2] },
-      /* Tableau simple : OGL ignore les tableaux typés pour les uniforms indexés */
-      uRects: { value: new Array<number>(12).fill(1) },
-      uResolution: { value: [1, 1] },
-      uLean: { value: [0, 0] },
-      uPointer: { value: [0, 0, 0] },
-      uTime: { value: 0 },
-      uPresence: { value: 0 },
-      uStep: { value: -1 },
-      uLod: { value: 0 },
-      uGrain: { value: 14 },
-    },
+    uniforms: { ...tripUniforms(plates, masks), uStep: { value: -1 } },
   });
   const mesh = new Mesh(gl, { geometry: new Triangle(gl), program });
   mesh.frustumCulled = false;

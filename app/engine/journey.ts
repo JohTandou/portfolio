@@ -23,16 +23,45 @@ export const journey = {
   measured: { drops: 0, fps: 0 },
 };
 
-/** Le trajet qui suit le hero : identité, expérience, missions. */
-export const voyage = {
+/** Ce que tout trajet (cadre collant, caméra latérale) dit à sa scène. */
+export interface TripState {
   /** Position dans la bande des lieux, fractionnaire pendant un trajet. */
+  place: number;
+  /** Part des effets vivants permise ici : 0 aux deux bouts du trajet, là où
+   *  la scène passe le relais et doit se confondre avec l'image. */
+  approach: number;
+  /** Le cadre collant remplit l'écran : la scène lui revient. */
+  isCovering: boolean;
+}
+
+/** Premier trajet : identité, expérience, missions. */
+export const voyage: TripState & { step: number } = {
   place: 0,
+  approach: 0,
+  isCovering: false,
   /** Mission lue dans le couloir : -1 avant la première. */
   step: -1,
-  /** Avancée depuis le hero : 0 à l'arrivée du cadre, 1 un tiers d'écran plus loin. */
+};
+
+/** Second trajet : équipe, outils, langues, intérêts. Il part de l'atelier où
+ *  le premier s'arrête. */
+export const passage: TripState & {
+  speech: number;
+  signal: number;
+  beat: number;
+  lenses: { x: number; y: number; width: number; height: number }[];
+} = {
+  place: 0,
   approach: 0,
-  /** Le cadre collant remplit l'écran : la scène lui revient. */
   isCovering: false,
+  /** Prise de parole en cours : -1 avant la première. */
+  speech: -1,
+  /** Un outil vient d'être choisi : 1, puis retombe à 0. */
+  signal: 0,
+  /** Temps fort de la boucle : 1, puis retombe à 0. */
+  beat: 0,
+  /** Les trois viseurs, en pixels dans la page. */
+  lenses: [],
 };
 
 /** Course de chaque plan pendant le travelling. La silhouette reste solidaire de

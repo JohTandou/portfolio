@@ -1,0 +1,96 @@
+/* En équipe : la salle à gauche, un tour de parole à droite. */
+
+.team {
+  display: grid;
+  grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
+  padding: 0 var(--gutter) 24svh;
+}
+.team__chair {
+  position: sticky;
+  top: 0;
+  display: grid;
+  align-content: end;
+  height: 100svh;
+  padding-bottom: clamp(2rem, 6svh, 4rem);
+}
+/* La salle passe derrière le titre, jamais à travers : la caméra amène
+   un orateur éclairé juste au-dessus de lui */
+.team__chair::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 -8svh calc(-1 * var(--gutter));
+  z-index: -1;
+  height: calc(var(--t-xl) * 2.2 + 22svh);
+  background: linear-gradient(0deg, transparent, rgb(10 14 20 / 0.86) 26% 74%, transparent);
+  mask-image: linear-gradient(90deg, #000 72%, transparent);
+}
+.team__title {
+  margin-left: -0.04em;
+  font-family: var(--font-display);
+  font-size: var(--t-xl);
+  font-weight: 700;
+  line-height: 0.88;
+  letter-spacing: -0.035em;
+}
+.team__intro { margin-top: 1rem; font-size: var(--t-corps); line-height: 1.5; }
+
+.team__talk { padding-top: 34svh; }
+.speech {
+  display: grid;
+  align-content: center;
+  min-height: 68svh;
+  padding-block: 4svh;
+  color: var(--color-text-mid);
+  transition: color 0.35s linear;
+}
+/* Chacun parle depuis sa place : retraits et largeurs changent à chaque tour */
+.speech:nth-child(1) { margin-left: 5vw; }
+.speech:nth-child(2) { margin-left: 12vw; }
+.speech:nth-child(3) { margin-left: 3vw; margin-right: 6vw; }
+.speech:nth-child(4) { margin-left: 15vw; }
+.speech:nth-child(5) { margin-left: 5vw; }
+@media (min-width: 1200px) {
+  .speech:nth-child(odd) { margin-left: 7.5vw; margin-right: 0; }
+}
+.speech[data-speaking] { color: var(--color-text-high); }
+.speech__name {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: var(--t-m);
+  font-weight: 700;
+  line-height: 1.1;
+  transition: color 0.35s linear;
+}
+.speech[data-speaking] .speech__name { color: var(--color-accent-1); }
+.speech__claim {
+  margin-top: 0.75rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1rem + 2.85vw, 4.75rem);
+  font-weight: 300;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.speech:nth-child(2) .speech__claim { font-size: clamp(1.875rem, 1rem + 2.3vw, 3.9rem); }
+.speech__proof {
+  max-width: 34em;
+  margin-top: 1.25rem;
+  font-size: var(--t-corps);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.speech__proof .link { color: var(--color-text-high); font-weight: 500; }
+.speech__proof .link::after { bottom: 0; height: 1px; background: var(--color-primary); }
+
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .team { display: block; }
+  .team__chair { position: static; height: auto; padding-bottom: 0; }
+  .team__title { font-size: clamp(3rem, 14.5vw, 6rem); }
+  .team__talk { padding-block: 1rem 6rem; }
+  .speech { min-height: 0; padding-block: 2.25rem; }
+  .speech:nth-child(n) { margin-inline: 0; }
+  .speech:nth-child(n) .speech__claim { font-size: clamp(1.75rem, 8vw, 3rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .speech { color: var(--color-text-high); }
+}

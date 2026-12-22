@@ -151,13 +151,13 @@ test.describe("Atmosphère — Pluie", () => {
   /* ──── Pause hors viewport ─────────────────────────────────────── */
 
   test.describe("Pause hors viewport", () => {
-    test("la pluie des vitres s'arrête quand on quitte le trajet", async ({ page }) => {
+    test("la pluie des vitres s'arrête quand on quitte les deux trajets", async ({ page }) => {
       await waitForSection(page, "identity");
       const canvas = page.locator("canvas[data-scene]");
       /* D'abord prouver qu'elle tourne, sinon l'arrêt ne prouverait rien */
       await expect(page.locator(VOYAGE_RAIN)).toHaveAttribute("data-running", "true", { timeout: 15000 });
 
-      await page.locator("#roadmap").scrollIntoViewIfNeeded();
+      await page.locator("#contact").evaluate((section) => section.scrollIntoView({ behavior: "instant" }));
       await expect(canvas).toHaveAttribute("data-running", "false", { timeout: 5000 });
     });
   });

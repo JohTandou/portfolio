@@ -56,7 +56,7 @@ test("le lien d'un dossier l'ouvre directement", async ({ page }) => {
 
 test("le décor reste en place sous un dossier ouvert", async ({ page }) => {
   await openLead(page);
-  const top = await page.locator(".voyage__frame").evaluate((frame) => frame.getBoundingClientRect().top);
+  const top = await page.locator(".voyage:not(.passage) .voyage__frame").evaluate((frame) => frame.getBoundingClientRect().top);
   expect(Math.abs(top)).toBeLessThan(2);
 });
 
@@ -69,4 +69,21 @@ test("un lien partagé arrive sur son lieu et y reste quand les scènes démarre
   await page.waitForTimeout(500);
   const top = await page.locator("#identity").evaluate((section) => section.getBoundingClientRect().top);
   expect(Math.abs(top)).toBeLessThan(3);
+});
+
+test("le plan de la mission lue est projeté devant le décor", async ({ page }) => {
+  await page.goto("/#missions");
+  const plan = page.locator(".projector");
+  await expect(plan).toHaveCSS("clip-path", /^inset\(0(%|px)?( 0(%|px)){0,3}\)$/, { timeout: 15000 });
+  /* Rien ne le recouvre : ses schémas laissent passer le curseur, on le rend donc touchable */
+  const isInFront = await plan.evaluate((element) => {
+    element.style.pointerEvents = "auto";
+    const { left, top, width, height } = element.getBoundingClientRect();
+    const hit = document.elementsFromPoint(left + width / 2, top + height * 0.6);
+    const frame = document.querySelector(".voyage__frame")!;
+    const front = hit.findIndex((node) => element.contains(node));
+    const back = hit.findIndex((node) => frame.contains(node));
+    return front >= 0 && (back < 0 || front < back);
+  });
+  expect(isInFront).toBe(true);
 });

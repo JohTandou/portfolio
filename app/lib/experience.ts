@@ -103,3 +103,8 @@ export const EXPERIENCE_DATA: ExperienceEntry[] = [
     stack: ["Xamarin", "C#", "XAML", "MVVM", "Firebase Cloud Messaging", "JavaScript"],
   },
 ];
+
+const COMPANY_NAMES: Record<string, string> = { TALAN: "Talan", "HARDIS GROUP": "Hardis Group", "DIGIT-R": "Digit-R" };
+
+/** Nom d'entreprise écrit comme on le lit, sans capitales. */
+export const companyName = (company: string) => COMPANY_NAMES[company] ?? company;
