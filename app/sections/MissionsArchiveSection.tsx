@@ -1,232 +1,125 @@
 "use client";
 
-import { useRef, useState, useEffect, useCallback } from "react";
-import { motion } from "framer-motion";
-import { MissionBriefing } from "../components/MissionBriefing";
-import { MISSIONS_DATA } from "../lib/missions";
-import { DESKTOP_CARD_WIDTH } from "../lib/constants";
-import { useReducedMotion } from "../providers/ReducedMotionProvider";
-import { useMediaQuery } from "../hooks/useMediaQuery";
-import { BackgroundSection } from "../components/BackgroundSection";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Image from "next/image";
+import { useEffect, useState, type MouseEvent } from "react";
+import { describeAccess, MissionDossier } from "../components/MissionDossier";
+import { MissionPlan } from "../components/MissionPlan";
+import { registerPlugins } from "../engine/clock";
+import { useDossier } from "../hooks/useDossier";
 import { COPY } from "../lib/copy";
+import { formatTimeline } from "../lib/dates";
+import { MISSIONS_DATA } from "../lib/missions";
 
-/* ============================================================
-   MissionsArchiveSection — Carrousel 3D horizontal avec snap scroll
-   Direction esthétique : archives tactiques, immersion cinématique
-   ============================================================ */
+/* Missions : une pièce maîtresse, puis un index.
+   Le plan de la mission visée est projeté au-dessus de la table de
+   l'atelier. Ouvrir un dossier, c'est prendre ce plan en main. */
+
+const [LEAD, ...OTHERS] = MISSIONS_DATA;
+const MISSION_IDS = MISSIONS_DATA.map(({ id }) => id);
 
 export function MissionsArchiveSection() {
-  const { isReducedMotion } = useReducedMotion();
-  const isMobile = useMediaQuery("(max-width: 767px)");
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const { sectionRef, dialogRef, openId, open, close, goTo } = useDossier(MISSION_IDS);
+  const [aimedId, setAimedId] = useState(LEAD.id);
 
-  const [cardWidth, setCardWidth] = useState(DESKTOP_CARD_WIDTH);
-  const gap = 24;
-
-  /* Mise à jour de la largeur de carte selon la taille d'écran */
+  /* Au défilement, la ligne qui passe à hauteur de lecture est visée */
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const updateWidth = () => {
-      setCardWidth(window.innerWidth < 768 ? window.innerWidth * 0.85 : DESKTOP_CARD_WIDTH);
-    };
-    updateWidth();
-    window.addEventListener("resize", updateWidth);
-    return () => window.removeEventListener("resize", updateWidth);
-  }, []);
+    const section = sectionRef.current;
+    if (!section) return;
+    registerPlugins();
+    const triggers = [...section.querySelectorAll<HTMLElement>("[data-mission]")].map((row) =>
+      ScrollTrigger.create({
+        trigger: row,
+        start: "top 62%",
+        end: "bottom 62%",
+        onToggle: ({ isActive }) => isActive && setAimedId(row.dataset.mission!),
+      }),
+    );
+    return () => triggers.forEach((trigger) => trigger.kill());
+  }, [sectionRef]);
 
-  /* Calcul de l'index actif depuis le scroll */
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const handleScroll = () => {
-      const scrollLeft = container.scrollLeft;
-      const newIndex = Math.round(scrollLeft / (cardWidth + gap));
-      setActiveIndex(Math.min(newIndex, MISSIONS_DATA.length - 1));
-    };
-
-    container.addEventListener("scroll", handleScroll, { passive: true });
-    return () => container.removeEventListener("scroll", handleScroll);
-  }, [cardWidth, gap]);
-
-  /* Navigation via clavier */
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      const container = containerRef.current;
-      if (!container) return;
-
-      if (e.key === "ArrowLeft") {
-        container.scrollBy({ left: -(cardWidth + gap), behavior: "smooth" });
-      } else if (e.key === "ArrowRight") {
-        container.scrollBy({ left: cardWidth + gap, behavior: "smooth" });
-      }
-    },
-    [cardWidth, gap]
-  );
-
-  /* Navigation via flèches HUD */
-  const scrollLeft = useCallback(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    container.scrollBy({ left: -(cardWidth + gap), behavior: "smooth" });
-  }, [cardWidth, gap]);
-
-  const scrollRight = useCallback(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    container.scrollBy({ left: cardWidth + gap, behavior: "smooth" });
-  }, [cardWidth, gap]);
-
-  /* Recentrage fluide sur une carte précise (dots + clic direct sur une carte) */
-  const goToIndex = useCallback(
-    (index: number) => {
-      const container = containerRef.current;
-      if (!container) return;
-      container.scrollTo({ left: index * (cardWidth + gap), behavior: "smooth" });
-    },
-    [cardWidth, gap]
-  );
+  function openFrom(event: MouseEvent, id: string) {
+    /* Nouvel onglet demandé : l'adresse du dossier suffit */
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setAimedId(id);
+    open(id);
+  }
 
   return (
-    <BackgroundSection id="missions" backgroundImage="/backgrounds/achievements.jpg" contentPosition="left" wideContent>
-      <div className="relative overflow-visible">
-      {/* Titre et sous-titre */}
-      <div className="mb-16 px-6 text-center md:px-12">
-        <motion.h2
-          className="font-display font-bold tracking-tight"
-          style={{
-            fontSize: "clamp(2.5rem, 5vw, 4.5rem)",
-            color: "var(--color-text-high)",
-          }}
-          initial={isReducedMotion ? undefined : { opacity: 0, y: 30 }}
-          whileInView={isReducedMotion ? undefined : { opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-50px" }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        >
-          MISSIONS_ARCHIVE
-        </motion.h2>
-        <motion.p
-          className="mt-4 font-body text-lg"
-          style={{ color: "var(--color-text-mid)" }}
-          initial={isReducedMotion ? undefined : { opacity: 0, y: 20 }}
-          whileInView={isReducedMotion ? undefined : { opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-50px" }}
-          transition={{
-            duration: 0.5,
-            delay: 0.1,
-            ease: [0.22, 1, 0.36, 1],
-          }}
-        >
-          {COPY.missionsSubtitle}
-        </motion.p>
+    <section id="missions" ref={sectionRef} className="missions" aria-labelledby="missions-title">
+      <div className="projector" data-projector="" aria-hidden="true">
+        <div className="projector__beam" />
+        {MISSIONS_DATA.map(({ id }) => (
+          <div key={id} className="projector__plan plan-figure" data-flip-id={`plan-${id}`} data-active={id === aimedId}>
+            <MissionPlan missionId={id} />
+          </div>
+        ))}
       </div>
 
-      {/* Container du carrousel avec perspective 3D */}
-      <div
-        className="relative"
-        style={{ perspective: isReducedMotion ? "none" : "1200px" }}
-      >
-        {/* Carrousel scrollable */}
-        <div
-          ref={containerRef}
-          className="scrollbar-hide flex items-center gap-6 overflow-x-auto scroll-smooth"
-          style={{
-            scrollSnapType: "x mandatory",
-            paddingLeft: isMobile ? "7.5vw" : `calc(50vw - ${DESKTOP_CARD_WIDTH / 2}px)`,
-            paddingRight: isMobile ? "7.5vw" : `calc(50vw - ${DESKTOP_CARD_WIDTH / 2}px)`,
-            WebkitOverflowScrolling: "touch",
-          }}
-          onKeyDown={handleKeyDown}
-          tabIndex={0}
-          role="region"
-          aria-label="Carrousel de missions"
-        >
-          {MISSIONS_DATA.map((mission, index) => {
-            const isFocused = index === activeIndex;
-            const distance = index - activeIndex;
-
-            /* Rotation 3D selon la position relative */
-            let rotateY = 0;
-            if (!isReducedMotion) {
-              rotateY = isMobile ? distance * 8 : distance * 25;
-            }
-
-            return (
-              <div
-                key={mission.id}
-                className="flex-shrink-0"
-                onClick={(e: React.MouseEvent<HTMLDivElement>) => {
-                  // Un clic sur un lien interne (MissionBriefing) doit ouvrir
-                  // le lien, pas recentrer le carrousel.
-                  if ((e.target as HTMLElement).closest("a, button")) return;
-                  goToIndex(index);
-                }}
-                style={{
-                  width: isMobile ? "85vw" : `${DESKTOP_CARD_WIDTH}px`,
-                  scrollSnapAlign: "center",
-                  transform: `rotateY(${rotateY}deg) scale(${isFocused ? 1 : 0.85})`,
-                  opacity: isFocused ? 1 : 0.5,
-                  transition:
-                    "transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease",
-                  zIndex: isFocused ? 10 : 5,
-                  cursor: isFocused ? "default" : "pointer",
-                }}
-              >
-                <MissionBriefing mission={mission} isFocused={isFocused} />
-              </div>
-            );
-          })}
+      <div className="missions__lead" data-mission={LEAD.id}>
+        <h2 id="missions-title" className="missions__title" data-fall="lines">{COPY.missionsSubtitle}</h2>
+        <h3 className="missions__name"><span data-flip-id={`name-${LEAD.id}`}>{LEAD.name}</span></h3>
+        <p className="missions__pitch" data-fall="lines">{LEAD.briefing}</p>
+        <div className="missions__actions">
+          <a className="button" href={`#mission-${LEAD.id}`} aria-haspopup="dialog" onClick={(event) => openFrom(event, LEAD.id)}>
+            <span>Ouvrir le dossier</span>
+          </a>
+          {LEAD.access.map((access) => (
+            <a key={access.url} className="link missions__visit" href={access.url} target="_blank" rel="noopener noreferrer">
+              {describeAccess(access)}<span className="sr-only"> (nouvel onglet)</span>
+            </a>
+          ))}
         </div>
       </div>
 
-      {/* Flèches de navigation — visibles sur tous les écrans, au-dessus des dots */}
-      <div className="flex items-center justify-center gap-4 mt-8">
-        <button
-          className="glass-btn font-mono text-2xl px-4 py-2"
-          style={{ color: "var(--color-accent-1)" }}
-          onClick={scrollLeft}
-          aria-label="Mission précédente"
-          type="button"
-        >
-          <span className="hover:drop-shadow-[0_0_8px_rgba(0,240,255,0.6)]">
-            &lt;
-          </span>
-        </button>
-        <button
-          className="glass-btn font-mono text-2xl px-4 py-2"
-          style={{ color: "var(--color-accent-1)" }}
-          onClick={scrollRight}
-          aria-label="Mission suivante"
-          type="button"
-        >
-          <span className="hover:drop-shadow-[0_0_8px_rgba(0,240,255,0.6)]">
-            &gt;
-          </span>
-        </button>
-      </div>
-
-      {/* Indicateurs de pagination */}
-      <div className="mt-8 flex items-center justify-center gap-2">
-        {MISSIONS_DATA.map((_, index) => (
-          <button
-            key={index}
-            className="h-2 w-2 rounded-full transition-all duration-300"
-            style={{
-              backgroundColor:
-                index === activeIndex
-                  ? "var(--color-accent-1)"
-                  : "var(--color-text-dim)",
-              opacity: index === activeIndex ? 1 : 0.4,
-              transform: index === activeIndex ? "scale(1.3)" : "scale(1)",
-            }}
-            onClick={() => goToIndex(index)}
-            aria-label={`Aller à la mission ${index + 1}`}
-            type="button"
-          />
+      <ol className="index">
+        {OTHERS.map((mission) => (
+          <li key={mission.id} data-mission={mission.id}>
+            <a
+              className="index__row"
+              href={`#mission-${mission.id}`}
+              aria-haspopup="dialog"
+              data-aimed={mission.id === aimedId}
+              onPointerEnter={(event) => event.pointerType === "mouse" && setAimedId(mission.id)}
+              onFocus={() => setAimedId(mission.id)}
+              onClick={(event) => openFrom(event, mission.id)}
+            >
+              <span className="index__name"><span data-flip-id={`name-${mission.id}`}>{mission.name}</span></span>
+              <span className="index__kind">{mission.kind}</span>
+              <span className="font-mono index__period">{formatTimeline(mission.timeline)}</span>
+            </a>
+          </li>
         ))}
-      </div>
-      </div>
-    </BackgroundSection>
+      </ol>
+
+      <dialog
+        ref={dialogRef}
+        className="dossier"
+        aria-label="Dossier de mission"
+        data-lenis-prevent=""
+        onCancel={(event) => { event.preventDefault(); close(); }}
+      >
+        <div className="dossier__ground" aria-hidden="true">
+          {/* On reste dans l'atelier : chargée à la première ouverture seulement */}
+          <Image src="/backgrounds/achievements.jpg" alt="" fill sizes="max(100vw, 178vh)" quality={75} loading="lazy" />
+        </div>
+        <div className="dossier__bar">
+          <button type="button" className="nav__action" onClick={close}><span>Fermer le dossier</span></button>
+        </div>
+        {MISSIONS_DATA.map((mission, index) => {
+          const next = MISSIONS_DATA[(index + 1) % MISSIONS_DATA.length];
+          return (
+            <MissionDossier
+              key={mission.id}
+              mission={mission}
+              next={next}
+              isOpen={mission.id === openId}
+              onNext={() => { setAimedId(next.id); goTo(next.id); }}
+            />
+          );
+        })}
+      </dialog>
+    </section>
   );
 }

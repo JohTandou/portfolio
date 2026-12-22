@@ -1,0 +1,355 @@
+/* Missions : pièce maîtresse, index, puis dossier. */
+
+/* ── Plans au trait ── */
+.trace { display: block; width: 100%; height: 100%; overflow: visible; }
+.trace :is(line, path, polyline, polygon, rect, circle) { fill: none; stroke-width: 1.5; }
+.trace .t-soft { stroke: rgb(230 230 230 / 0.3); }
+.trace .t-line { stroke: rgb(230 230 230 / 0.75); }
+.trace .t-act { stroke: var(--color-primary); stroke-width: 2.25; }
+.trace .t-warm { stroke: var(--color-accent-1); stroke-width: 2.25; fill: var(--color-bg-deep); }
+.trace .t-node { fill: var(--color-primary); }
+.trace .t-hollow { fill: var(--color-bg-deep); stroke: rgb(230 230 230 / 0.75); }
+.trace .t-robot { fill: var(--color-bg-deep); stroke: var(--color-primary); stroke-width: 2.25; }
+.trace .t-chosen { fill: rgb(62 207 178 / 0.16); stroke: var(--color-primary); }
+.trace .t-bar { fill: rgb(230 230 230 / 0.78); }
+.trace .t-speck { fill: rgb(230 230 230 / 0.6); }
+.trace text { fill: var(--color-text-high); font-family: var(--font-mono); font-size: 15.5px; }
+.trace .t-faint { fill: var(--color-text-mid); }
+.trace .t-amber { fill: var(--color-accent-1); }
+.trace .t-strong { font-family: var(--font-display); font-size: 21px; font-weight: 700; }
+
+.plan-figure { aspect-ratio: 8 / 5; }
+
+/* ── Projection au-dessus de la table ── */
+.projector {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  margin-bottom: -100svh;
+  overflow: clip;
+  pointer-events: none;
+}
+.projector__plan {
+  position: absolute;
+  top: clamp(5.5rem, 12svh, 9rem);
+  right: calc(var(--gutter) + 1vw);
+  width: min(49vw, 82svh);
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  filter: drop-shadow(0 0 14px rgb(62 207 178 / 0.35));
+}
+.projector__plan[data-active="true"] {
+  clip-path: inset(-10%);
+  visibility: visible;
+  animation: projette 0.8s var(--chute);
+}
+@keyframes projette { from { clip-path: inset(-10% -10% 110% -10%); } }
+/* Une ombre derrière le trait, une lueur au ras de la table */
+.projector__beam {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 78vw;
+  height: 100svh;
+  background:
+    radial-gradient(30vw 16svh at 62% 60%, rgb(62 207 178 / 0.12), transparent),
+    radial-gradient(43vw 41svh at 58% 36%, rgb(10 14 20 / 0.94), rgb(10 14 20 / 0.86) 56%, rgb(10 14 20 / 0.4) 80%, transparent);
+}
+
+/* ── TopSeeker ── */
+.missions { padding: 0 var(--gutter); }
+/* Le lieu suivant se lève de l'ombre, pas d'une coupure */
+.missions::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 30svh;
+  background: linear-gradient(180deg, transparent, var(--color-bg-deep));
+  pointer-events: none;
+}
+.missions__lead {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  width: min(35vw, 34rem);
+  min-height: 100svh;
+  padding-block: 6rem 4rem;
+}
+.missions__title {
+  font-family: var(--font-display);
+  font-size: var(--t-m);
+  font-weight: 300;
+  line-height: 1.15;
+}
+.missions__name {
+  margin: 0.12em 0 0.2em -0.03em;
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 7.4vw, 9rem);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+.missions__name span, .index__name span, .dossier__name span { display: inline-block; transform-origin: 0 0; }
+.missions__pitch {
+  font-size: clamp(1.125rem, 0.9rem + 0.7vw, 1.625rem);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.missions__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-top: 2rem; }
+.missions__visit { padding-block: 0.6rem; font-weight: 700; }
+.missions__visit::after { bottom: 0.35em; }
+
+/* ── Index ── */
+.index { position: relative; width: min(39vw, 44rem); padding-block: 8svh 34svh; }
+.index__row {
+  position: relative;
+  display: grid;
+  gap: 0.2rem;
+  padding-block: clamp(1.1rem, 3.1svh, 2rem);
+}
+.index__row::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: rgb(107 114 128 / 0.5);
+}
+.index__row::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--color-primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s var(--chute);
+}
+.index__name {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 4.6vw, 5.5rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  color: var(--color-text-dim);
+  transition: color 0.3s linear, translate 0.45s var(--chute);
+}
+.index__kind { font-size: 1rem; line-height: 1.5; color: var(--color-text-high); }
+.index__period { font-size: 0.875rem; color: var(--color-text-mid); }
+.index__row[data-aimed="true"]::after { transform: scaleX(1); }
+.index__row[data-aimed="true"] .index__name { color: var(--color-text-high); }
+@media (hover: hover) {
+  .index__row:hover .index__name { color: var(--color-text-high); translate: 0 5px; }
+  .index__row:hover::after { transform: scaleX(1); }
+}
+.index__row:focus-visible .index__name { translate: 0 5px; }
+.index__row:active { translate: 0 2px; }
+
+/* ── Dossier ── */
+.dossier {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden auto;
+  background: transparent;
+  color: var(--color-text-high);
+}
+.dossier::backdrop { background: transparent; }
+.dossier__ground {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-bg-deep);
+}
+.dossier__ground img { object-fit: cover; object-position: 60% 50%; }
+/* L'atelier reste là, dans la pénombre : le texte garde son contraste partout */
+.dossier__ground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70vw 60vh at 68% 34%, rgb(62 207 178 / 0.08), transparent 70%),
+    linear-gradient(90deg, rgb(10 14 20 / 0.9) 10%, rgb(10 14 20 / 0.79)),
+    linear-gradient(180deg, rgb(10 14 20 / 0.5), transparent 40%, rgb(10 14 20 / 0.55));
+}
+.dossier__bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: 5rem;
+  margin-bottom: -5rem;
+  padding-inline: var(--gutter);
+  background: linear-gradient(180deg, var(--color-bg-deep) 62%, transparent);
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+.dossier__bar .nav__action { background: var(--color-bg-deep); box-shadow: inset 0 0 0 1px rgb(156 163 175 / 0.5); pointer-events: auto; }
+.dossier__sheet[hidden] { display: none; }
+.dossier__opening {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: 2rem;
+  min-height: 100svh;
+  padding: 0 var(--gutter) 3rem;
+}
+.dossier__plan {
+  position: absolute;
+  top: 5rem;
+  right: 50%;
+  width: min(90vw, calc((100svh - 17rem) * 1.6));
+  margin-right: calc(min(90vw, (100svh - 17rem) * 1.6) / -2);
+}
+.dossier__name {
+  position: relative;
+  margin-left: -0.03em;
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 11vw, 13rem);
+  font-weight: 700;
+  line-height: 0.76;
+  letter-spacing: -0.04em;
+}
+.dossier__card { max-width: 20rem; text-align: right; }
+.dossier__kind { font-size: var(--t-corps); line-height: 1.4; }
+.dossier__period { margin-top: 0.4rem; font-size: 0.875rem; color: var(--color-text-mid); }
+.dossier__body {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  gap: clamp(3rem, 9svh, 7rem) clamp(2rem, 7vw, 8rem);
+  padding: 12svh var(--gutter);
+}
+.dossier__briefing {
+  max-width: 24em;
+  font-family: var(--font-display);
+  font-size: var(--t-l);
+  font-weight: 300;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+/* Le résultat, à la même échelle que les chiffres du couloir */
+.dossier__figure {
+  align-self: end;
+  font-family: var(--font-display);
+  font-size: var(--t-m);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.dossier__value {
+  display: block;
+  margin-left: -0.03em;
+  font-size: clamp(6rem, 15vw, 17rem);
+  line-height: 0.8;
+  letter-spacing: -0.045em;
+  padding-bottom: 0.03em;
+  color: transparent;
+  background: linear-gradient(180deg, #e6e6e6 30%, #c9cfcf 58%, #e8a838 92%);
+  background-clip: text;
+}
+.dossier__chapter + .dossier__chapter { margin-top: clamp(2.5rem, 7svh, 4.5rem); }
+.dossier__chapter ul { columns: 2; column-gap: clamp(1.5rem, 3vw, 3.5rem); }
+.dossier__chapter li { break-inside: avoid; }
+.dossier__chapter li::first-letter { text-transform: uppercase; }
+.dossier__body h3 {
+  margin-bottom: 1.25rem;
+  font-family: var(--font-display);
+  font-size: var(--t-m);
+  font-weight: 700;
+}
+.dossier__work li {
+  padding-block: 1rem;
+  border-top: 1px solid rgb(107 114 128 / 0.4);
+  font-size: clamp(1.0625rem, 0.9rem + 0.45vw, 1.375rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.dossier__means p { font-size: 0.9375rem; line-height: 1.8; color: var(--color-text-mid); }
+.dossier__links { display: grid; justify-items: start; gap: 1.25rem; margin-top: 2rem; }
+.dossier__links .link { padding-block: 0.4rem; font-weight: 700; }
+.dossier__next {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 0.5rem;
+  padding: 9svh var(--gutter) 11svh;
+  border-top: 1px solid rgb(107 114 128 / 0.4);
+  transition: color 0.2s linear;
+}
+.dossier__next::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-text-high);
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0.45s var(--chute);
+}
+.dossier__next-label { font-size: var(--t-corps); }
+.dossier__next-name {
+  font-family: var(--font-display);
+  font-size: var(--t-xl);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+}
+@media (hover: hover) {
+  .dossier__next:hover { color: var(--color-bg-deep); }
+  .dossier__next:hover::before { clip-path: inset(0); animation: nappe 0.5s var(--chute); }
+}
+.dossier__next:focus-visible { color: var(--color-bg-deep); outline-offset: -4px; }
+.dossier__next:focus-visible::before { clip-path: inset(0); animation: nappe 0.5s var(--chute); }
+
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  /* À cette taille, seuls les mots clés du schéma restent lisibles */
+  .trace text:not(.t-strong) { display: none; }
+  .trace .t-strong { font-size: 34px; }
+  .trace :is(.t-soft, .t-line) { stroke-width: 2; }
+  .trace .t-act { stroke-width: 3; }
+
+  .projector {
+    z-index: 3;
+    height: var(--band);
+    margin-top: calc(-1 * var(--band) - 1.5rem);
+    margin-inline: -1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .projector__beam {
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(closest-side at 50% 58%, rgb(10 14 20 / 0.86), rgb(10 14 20 / 0.6) 60%, transparent);
+  }
+  .projector__plan {
+    top: auto;
+    bottom: 0.75rem;
+    right: 50%;
+    width: min(84vw, calc((var(--band) - 5rem) * 1.6));
+    margin-right: calc(min(84vw, (var(--band) - 5rem) * 1.6) / -2);
+  }
+  .missions__lead { width: 100%; min-height: 0; padding-block: 0 2rem; }
+  .missions__name { font-size: clamp(3.5rem, 18.5vw, 8rem); }
+  .index { width: 100%; padding-block: 1rem 14svh; }
+  .index__row { padding-block: 1.5rem; }
+  .index__name { font-size: clamp(2.25rem, 11vw, 4.5rem); }
+
+  .dossier__bar { height: 4rem; margin-bottom: -4rem; padding-inline: 1.25rem; }
+  .dossier__opening { grid-template-columns: minmax(0, 1fr); align-content: end; row-gap: 1.25rem; min-height: 72svh; padding: 0 1.25rem 2rem; }
+  .dossier__plan { top: 5rem; width: 92vw; margin-right: -46vw; }
+  .dossier__name { font-size: clamp(3.25rem, 18vw, 8rem); line-height: 0.84; }
+  .dossier__card { text-align: left; }
+  .dossier__body { grid-template-columns: minmax(0, 1fr); gap: 3rem; padding: 3rem 1.25rem; }
+  .dossier__chapter ul { columns: 1; }
+  .dossier__next { padding: 3rem 1.25rem 4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projector__plan[data-active="true"] { animation: none; }
+}

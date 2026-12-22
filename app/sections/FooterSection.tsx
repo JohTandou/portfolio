@@ -61,10 +61,12 @@ export function FooterSection() {
       {/* Easter egg : point cyan discret dans le coin inférieur droit */}
       <button
         onClick={handleEasterEgg}
-        className="absolute bottom-4 right-4 h-1 w-1 rounded-full bg-[var(--color-accent-1)] opacity-40 hover:opacity-100 transition-opacity duration-300"
+        className="absolute bottom-0 right-0 grid h-11 w-11 place-items-center opacity-40 hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-300"
         aria-label="Easter egg"
         title="?"
-      />
+      >
+        <span className="h-1 w-1 rounded-full bg-[var(--color-accent-1)]" />
+      </button>
     </footer>
   );
 }

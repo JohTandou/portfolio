@@ -33,10 +33,10 @@ section[tabindex="-1"]:focus-visible,
   outline: none;
 }
 
-html.lenis-stopped,
-html:has(dialog[open]) {
-  overflow: clip;
-}
+/* Aucun overflow sur la page quand un calque s'ouvre : il décrocherait les
+   cadres collants et le décor disparaîtrait derrière. Lenis retient la
+   molette, et le calque garde son propre défilement. */
+dialog { overscroll-behavior: contain; }
 
 /* ── Bouton : une nappe descend du bord haut, puis s'écoule par le bas ── */
 .button {

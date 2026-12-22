@@ -172,7 +172,8 @@ describe("LenisProvider — lien partagé", () => {
     window.history.replaceState(null, "", "#missions");
 
     const { unmount } = mountProvider(false);
-    expect(mockScrollTo).toHaveBeenCalledWith(section, { immediate: true, offset: -80 });
+    /* Lenis lit lui-même scroll-padding-top : un décalage en plus compterait double */
+    expect(mockScrollTo).toHaveBeenCalledWith(section, { immediate: true });
 
     unmount();
     window.history.replaceState(null, "", window.location.pathname);

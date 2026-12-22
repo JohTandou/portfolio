@@ -1,9 +1,13 @@
 import { test, expect } from "@playwright/test";
 
 /* ── Atmosphère E2E — Pluie ─────────────────────────────────────────
-   Vérifie la pluie (Rain) sur #identity et #roadmap.
+   Vérifie la pluie sur les vitres du trajet (#identity, canvas WebGL
+   unique) et la pluie 2D de #roadmap.
    Contrôle : présence canvas, z-index rain < contenu, pointer-events,
    reduced-motion rain inactive, et pause hors viewport. */
+
+/** Le canvas du site, quand il est prêté au trajet identité, expérience, missions. */
+const VOYAGE_RAIN = '.voyage canvas[data-scene="voyage"]';
 
 /* ── Helpers ─────────────────────────────────────────────────────── */
 
@@ -38,40 +42,37 @@ test.describe("Atmosphère — Pluie", () => {
       await waitForSection(page, "identity");
     });
 
-    test("présence du canvas de pluie", async ({ page }) => {
-      const rain = page.locator('#identity canvas[data-section-id="identity"]');
-      await expect(rain).toBeAttached();
-      /* La classe "hidden" serait présente seulement si inactif ou
-         reduced-motion — or ici la section est visible. */
-      await expect(rain).not.toHaveClass(/hidden/);
+    test("présence du canvas de pluie, un seul pour toute la page", async ({ page }) => {
+      const rain = page.locator(VOYAGE_RAIN);
+      await expect(rain).toHaveCount(1, { timeout: 15000 });
+      await expect(rain).toHaveAttribute("data-running", "true");
+      await expect(page.locator("canvas[data-scene]")).toHaveCount(1);
     });
 
-    test("z-index rain (z-[3]) < contenu (z-20)", async ({ page }) => {
-      const section = page.locator("#identity");
-
-      /* Canvas Rain */
-      const rain = section.locator('canvas[data-section-id="identity"]');
-      await expect(rain).toHaveClass(/z-\[3\]/);
-
-      /* Contenu au-dessus */
-      const content = section.locator(".relative.z-20");
-      await expect(content).toBeAttached();
+    test("pluie sous le contenu", async ({ page }) => {
+      await expect(page.locator(VOYAGE_RAIN)).toBeAttached({ timeout: 15000 });
+      const heading = page.locator("#identity-title");
+      await heading.scrollIntoViewIfNeeded();
+      /* Le titre est l'élément touché en son centre : rien ne le couvre */
+      const isOnTop = await heading.evaluate((element) => {
+        const { left, top, height } = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(left + 40, top + height / 2);
+        return element.contains(hit);
+      });
+      expect(isOnTop).toBe(true);
     });
 
     test("pointer-events: none sur le canvas de pluie", async ({ page }) => {
-      const rain = page.locator('#identity canvas[data-section-id="identity"]');
-      await expect(rain).toHaveAttribute("aria-hidden", "true");
-      /* Le style inline définit pointerEvents: none */
-      const style = await rain.getAttribute("style");
-      expect(style).toContain("pointer-events");
+      const rain = page.locator(VOYAGE_RAIN);
+      await expect(rain).toHaveAttribute("aria-hidden", "true", { timeout: 15000 });
+      await expect(rain).toHaveCSS("pointer-events", "none");
     });
 
     test("contenu supérieur visible et non vide", async ({ page }) => {
       const section = page.locator("#identity");
-      const content = section.locator(".relative.z-20");
-      await expect(content).toBeAttached();
-      /* Le contenu contient du texte (composants IdentitySection) */
-      await expect(content).not.toBeEmpty();
+      await expect(section.locator("#identity-title")).toBeVisible();
+      await expect(section.getByRole("img", { name: /Joh Tandou/ })).toBeAttached();
+      await expect(section.locator("dl")).not.toBeEmpty();
     });
   });
 
@@ -118,20 +119,15 @@ test.describe("Atmosphère — Pluie", () => {
   /* ──── Reduced motion ──────────────────────────────────────────── */
 
   test.describe("Reduced motion (prefers-reduced-motion: reduce)", () => {
-    test("Rain inactif (data-reduced-motion=true) sur #identity", async ({ browser }) => {
+    test("aucune pluie sur #identity, mais l'image et tout le texte", async ({ browser }) => {
       const ctx = await browser.newContext({ reducedMotion: "reduce" });
       const page = await ctx.newPage();
       await page.addInitScript(skipBootScript);
       await waitForSection(page, "identity");
 
-      const rain = page.locator('#identity canvas[data-section-id="identity"]');
-      const count = await rain.count();
-      if (count > 0) {
-        /* Le canvas peut rester dans le DOM avec data-reduced-motion="true"
-           (et classe "hidden") plutôt qu'être retiré du DOM. */
-        await expect(rain).toHaveAttribute("data-reduced-motion", "true");
-      }
-      /* Si count=0 → RainOverlay n'a pas monté le canvas → OK aussi */
+      await expect(page.locator("canvas[data-scene]")).toHaveCount(0);
+      await expect(page.locator(".voyage__plate img").first()).toBeVisible();
+      await expect(page.locator("#identity-title")).toBeVisible();
 
       await ctx.close();
     });
@@ -155,27 +151,14 @@ test.describe("Atmosphère — Pluie", () => {
   /* ──── Pause hors viewport ─────────────────────────────────────── */
 
   test.describe("Pause hors viewport", () => {
-    test("le canvas de pluie est masqué (hidden) quand la section sort du viewport", async ({ page }) => {
-      await page.addInitScript(skipBootScript);
-      await page.goto("/", { waitUntil: "domcontentloaded" });
+    test("la pluie des vitres s'arrête quand on quitte le trajet", async ({ page }) => {
+      await waitForSection(page, "identity");
+      const canvas = page.locator("canvas[data-scene]");
+      /* D'abord prouver qu'elle tourne, sinon l'arrêt ne prouverait rien */
+      await expect(page.locator(VOYAGE_RAIN)).toHaveAttribute("data-running", "true", { timeout: 15000 });
 
-      /* Attendre que les deux sections soient dans le DOM */
-      await page.locator("#identity").waitFor({ state: "attached", timeout: 10000 });
-      await page.locator("#roadmap").waitFor({ state: "attached", timeout: 10000 });
-
-      /* #identity n'est plus dans l'écran au chargement : on y va d'abord,
-         sinon « masqué hors écran » serait vrai sans rien prouver */
-      const identityRain = page.locator('#identity canvas[data-section-id="identity"]');
-      await page.locator("#identity").scrollIntoViewIfNeeded();
-      await expect(identityRain).not.toHaveClass(/hidden/, { timeout: 5000 });
-
-      /* Scroller jusqu'à #roadmap pour sortir #identity du viewport */
       await page.locator("#roadmap").scrollIntoViewIfNeeded();
-      await page.waitForTimeout(1500); /* laisser IntersectionObserver réagir */
-
-      /* #identity rain doit être hidden maintenant */
-      const identityRainAfter = page.locator('#identity canvas[data-section-id="identity"].hidden');
-      await expect(identityRainAfter).toBeAttached();
+      await expect(canvas).toHaveAttribute("data-running", "false", { timeout: 5000 });
     });
   });
 });

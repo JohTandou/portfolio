@@ -1,0 +1,83 @@
+/* Identité : portrait et déclaration. */
+
+.identity {
+  display: grid;
+  align-content: end;
+  min-height: 100svh;
+  padding: 7rem var(--gutter) 34svh;
+}
+.identity__portrait {
+  position: relative;
+  width: min(22vw, 40svh);
+  aspect-ratio: 4 / 5;
+  overflow: clip;
+}
+.identity__portrait img { object-fit: cover; object-position: 50% 20%; }
+/* La lampe du bureau éclaire le tranchant du cadre, jamais le visage */
+.identity__portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(270deg, rgb(232 168 56 / 0.55), rgb(232 168 56 / 0.08) 5%, transparent 14%),
+    linear-gradient(0deg, rgb(10 14 20 / 0.55), transparent 30%);
+}
+.identity__statement {
+  max-width: 15.5em;
+  margin-top: clamp(1.5rem, 4svh, 3rem);
+  margin-left: -0.05em;
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, min(6.3vw, 12svh), 8.5rem);
+  font-weight: 300;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  color: var(--color-text-high);
+}
+.identity__facts {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  column-gap: clamp(1.5rem, 4vw, 5rem);
+  margin-top: clamp(1.5rem, 4svh, 3rem);
+}
+.identity__bio {
+  max-width: 26em;
+  font-size: var(--t-corps);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.identity__list {
+  display: grid;
+  grid-template-columns: 0.8fr 1fr 1.25fr;
+  gap: 1.5rem;
+  font-size: clamp(1rem, 0.75rem + 0.35vw, 1.375rem);
+  line-height: 1.5;
+  color: var(--color-text-mid);
+}
+.identity__list dt {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text-high);
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  /* Une ombre basse, comme la pièce : la phrase et les faits s'y posent */
+  .identity::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 100svh;
+    background: linear-gradient(180deg, transparent, rgb(10 14 20 / 0.78) 30%, rgb(10 14 20 / 0.86) 62%, transparent);
+  }
+  .identity > * { position: relative; }
+}
+
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .identity { min-height: 0; }
+  .voyage > .identity { padding-bottom: 3rem; }
+  .identity__portrait { width: min(46vw, 15rem); }
+  .identity__statement { font-size: clamp(2.5rem, 11.6vw, 5rem); }
+  .identity__facts { grid-template-columns: minmax(0, 1fr); row-gap: 1.75rem; }
+  .identity__list { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+}

@@ -30,6 +30,7 @@ export interface PortfolioCopy {
   identityLocation: string;
   identityBio: string;
   identityStatut: string;
+  identityStatement: string;
 
   /* Experience */
   experienceSubtitle: string;
@@ -66,16 +67,17 @@ export const COPY: PortfolioCopy = {
 
   identityLocation: "Île-de-France",
   identityBio:
-    "Développeur spécialisé en architectures full-stack, passionné par l'optimisation et la manipulation de jeux de données complexes.",
-  identityStatut: "OPERATIONAL",
+    "Développeur spécialisé en architectures full-stack, avec un goût marqué pour l’optimisation et les jeux de données complexes.",
+  identityStatut: "En CDI chez Talan",
+  identityStatement: "De la conception au support, je reste jusqu’au bout.",
 
-  experienceSubtitle: "Parcours professionnel, missions et projets marquants.",
+  experienceSubtitle: "Cinq missions, du fret ferroviaire aux chauffeurs VTC.",
 
   techArsenalSubtitle: "Stack, outils et compétences techniques",
 
   humanProtocolsSubtitle: "Soft skills et méthodologies de travail",
 
-  missionsSubtitle: "Projets réalisés, études de cas et démonstrations.",
+  missionsSubtitle: "TopSeeker, puis cinq autres projets.",
 
   languageModulesSubtitle: "Langues mobilisées dans des contextes professionnels et internationaux.",
 

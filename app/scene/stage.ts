@@ -1,17 +1,14 @@
-import { Renderer, Texture } from "ogl";
-import { onTick } from "../engine/clock";
+import { Texture } from "ogl";
 import { journey, PAN_SPEED } from "../engine/journey";
 import { buildImpactMap, coverRect, type CoverRect } from "./obstacles";
 import { createName } from "./name";
 import { buildNameField } from "./nameField";
-import { createPace } from "./pace";
 import { createPlate } from "./plates";
 import { createRain } from "./rain";
+import { loadImage, openRig, type Tenant } from "./rig";
 
 /* ============================================================
-   La scène : un seul canvas WebGL2 pour tout le site.
-   Il se loge dans l'emplacement du lieu affiché, sous le texte, et
-   défile donc nativement avec lui : aucun décalage au doigt.
+   La scène du hero, locataire du canvas du site (voir rig.ts).
    Chargée en différé. Sans WebGL2, l'image d'origine reste affichée.
    ============================================================ */
 
@@ -42,12 +39,6 @@ const MAX_DENSITY = { wide: 2, narrow: 1.5 };
 
 const POINTER_RADIUS = 92;
 
-function loadImage(src: string): Promise<HTMLImageElement> {
-  const image = new Image();
-  image.src = src;
-  return image.decode().then(() => image);
-}
-
 export async function createStage(parts: StageParts): Promise<Stage | null> {
   const { slot, name, image } = parts;
   const [plateImage, reliefImage, figureImage] = await Promise.all([
@@ -58,18 +49,9 @@ export async function createStage(parts: StageParts): Promise<Stage | null> {
     document.fonts.ready,
   ]);
 
-  const canvas = document.createElement("canvas");
-  if (!canvas.getContext("webgl2", { alpha: false, depth: false, antialias: false })) return null;
-
-  const renderer = new Renderer({
-    canvas, alpha: false, depth: false, antialias: false, autoClear: false,
-    powerPreference: "high-performance",
-  });
-  const { gl } = renderer;
-  canvas.className = "stage";
-  canvas.setAttribute("aria-hidden", "true");
-  canvas.dataset.scene = "hero";
-  slot.append(canvas);
+  const rig = openRig();
+  if (!rig) return null;
+  const { renderer, gl } = rig;
 
   const plateTexture = new Texture(gl, {
     /* Les niveaux réduits donnent au shader la lueur moyenne autour d'un point */
@@ -98,8 +80,16 @@ export async function createStage(parts: StageParts): Promise<Stage | null> {
   let width = 1;
   let height = 1;
   let plateRect: CoverRect = { x: 0, y: 0, width: 1, height: 1 };
-  let budget = 1;
-  let densityCap = Infinity;
+
+  let measured = { width: 0, height: 0, dpr: 0 };
+
+  /** Retour du canvas : la mise en page n'a pas bougé, les mesures restent bonnes. */
+  function attach() {
+    const origin = slot.getBoundingClientRect();
+    const isSame = origin.width === measured.width && origin.height === measured.height && renderer.dpr === measured.dpr;
+    if (isSame) renderer.setSize(width, height);
+    else measure();
+  }
 
   /* ── Mesures : refaites seulement quand la mise en page change ── */
   function measure() {
@@ -118,9 +108,8 @@ export async function createStage(parts: StageParts): Promise<Stage | null> {
       image.naturalWidth, image.naturalHeight, positionX, positionY,
     );
 
-    const cap = Math.min(densityCap, isNarrow ? MAX_DENSITY.narrow : MAX_DENSITY.wide);
-    renderer.dpr = Math.min(window.devicePixelRatio || 1, cap);
     renderer.setSize(width, height);
+    measured = { width, height, dpr: renderer.dpr };
 
     /* Le nom est mesuré à sa place d'origine, même en plein travelling */
     const previous = name.style.transform;
@@ -182,41 +171,15 @@ export async function createStage(parts: StageParts): Promise<Stage | null> {
   let elapsed = 40;
   /* La pluie a sa propre horloge : on peut la retenir sans figer la ville */
   let rainTime = 40;
-  let frameAverage = 16;
-  let warmup = 0;
-  let pace: ReturnType<typeof createPace> | null = null;
 
-  function dropCount() {
+  function dropCount(budget: number) {
     const { calm, full } = narrowQuery.matches ? DROPS.narrow : DROPS.wide;
     /* Progression géométrique : on perçoit des rapports, pas des écarts */
     const wanted = calm * Math.pow(full / calm, journey.charge) * journey.rain;
     return Math.round(Math.min(wanted, full * budget));
   }
 
-  function adaptTo(deltaMs: number) {
-    /* Les premières images paient la compilation des shaders */
-    if (warmup < 20) {
-      warmup += 1;
-      return;
-    }
-    frameAverage += (Math.min(deltaMs, 400) - frameAverage) * 0.08;
-    pace ??= createPace(renderer.dpr);
-    const verdict = pace(deltaMs);
-    if (!verdict) return;
-    if (verdict === "hopeless") {
-      parts.onFailure();
-      return;
-    }
-    budget = verdict.budget;
-    if (verdict.density !== renderer.dpr) {
-      densityCap = verdict.density;
-      measure();
-    }
-  }
-
-  function render(_time: number, deltaMs: number) {
-    if (!isOnScreen) return;
-    adaptTo(deltaMs);
+  function render(deltaMs: number, budget: number, frameMs: number) {
     elapsed += Math.min(deltaMs, 50) / 1000;
 
     const { pan, charge, exposure, flash, hold, surge } = journey;
@@ -242,7 +205,7 @@ export async function createStage(parts: StageParts): Promise<Stage | null> {
     scenery.uFlash.value = flash;
     scenery.uHold.value = hold;
 
-    const drops = dropCount();
+    const drops = dropCount(budget);
     const weather = rain.program.uniforms;
     weather.uTime.value = rainTime;
     weather.uHold.value = hold;
@@ -270,39 +233,40 @@ export async function createStage(parts: StageParts): Promise<Stage | null> {
     renderer.render({ scene: letters.mesh });
 
     journey.measured.drops = drops;
-    journey.measured.fps = Math.round(1000 / Math.max(frameAverage, 1));
+    journey.measured.fps = Math.round(1000 / Math.max(frameMs, 1));
   }
 
-  measure();
-  const removeTick = onTick(render);
+  const tenant: Tenant = {
+    name: "hero",
+    slot,
+    maxDensity: () => (narrowQuery.matches ? MAX_DENSITY.narrow : MAX_DENSITY.wide),
+    wantsCanvas: () => isOnScreen,
+    attach,
+    render,
+    onFailure: parts.onFailure,
+  };
+  const leaveRig = rig.add(tenant, 0);
 
   const visibility = new IntersectionObserver(([entry]) => {
     isOnScreen = entry.isIntersecting;
-    canvas.dataset.running = String(isOnScreen);
-  });
+  }, { rootMargin: "10%" });
   visibility.observe(slot);
-  const layout = new ResizeObserver(measure);
+  const layout = new ResizeObserver(() => {
+    measured.width = 0;
+    rig.refit(tenant);
+  });
   layout.observe(slot);
   layout.observe(name);
 
-  function handleContextLost(event: Event) {
-    event.preventDefault();
-    parts.onFailure();
-  }
-  canvas.addEventListener("webglcontextlost", handleContextLost);
-
   return {
     destroy() {
-      removeTick();
+      leaveRig();
       visibility.disconnect();
       layout.disconnect();
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", handlePointerEnd);
       window.removeEventListener("pointercancel", handlePointerEnd);
       document.documentElement.removeEventListener("pointerleave", handlePointerLeave);
-      canvas.removeEventListener("webglcontextlost", handleContextLost);
-      canvas.remove();
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
       journey.measured.drops = 0;
       journey.measured.fps = 0;
     },

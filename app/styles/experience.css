@@ -1,0 +1,148 @@
+/* Expérience : récit collant en perspective.
+   Le couloir à gauche, le mur à droite, un chiffre debout par mission. */
+
+.corridor {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  margin-bottom: -100svh;
+  overflow: clip;
+  pointer-events: none;
+}
+.corridor__figure {
+  --size: min(calc(46svh * var(--stature)), calc(44vw / (var(--chars) * 0.54)));
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  font-family: var(--font-display);
+  font-size: var(--size);
+  line-height: 0.7;
+  transform-origin: 0 0;
+  visibility: hidden;
+}
+.corridor__value,
+.corridor__echo {
+  display: block;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  font-variant-numeric: lining-nums;
+}
+/* Debout sur le sol : l'origine du chiffre est sa ligne de base */
+.corridor__value {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  color: transparent;
+  background: linear-gradient(180deg, #e6e6e6 30%, #c9cfcf 62%, #e8a838 104%);
+  background-clip: text;
+}
+/* Le reflet commence au pied du chiffre et se perd dans l'eau */
+.corridor__echo {
+  position: absolute;
+  top: -0.12em;
+  left: 0;
+  color: transparent;
+  background: linear-gradient(0deg, transparent 12%, rgb(232 168 56 / 0.62) 14%, rgb(230 230 230 / 0.2) 46%, transparent 78%);
+  background-clip: text;
+  transform: scaleY(-1);
+}
+.corridor__label {
+  position: absolute;
+  left: 0.12em;
+  bottom: calc(var(--size) * 0.79);
+  font-size: clamp(1.5rem, 2.4vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--color-text-high);
+  text-shadow: 0 0 0.3em rgb(10 14 20 / 0.95), 0 0 0.9em rgb(10 14 20 / 0.9), 0 0 1.6em rgb(10 14 20 / 0.8);
+}
+
+.experience__wall {
+  position: relative;
+  margin-left: 60vw;
+  padding: 24svh var(--gutter) 30svh 0;
+}
+.experience__title {
+  font-family: var(--font-display);
+  font-size: var(--t-l);
+  font-weight: 300;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.job {
+  display: grid;
+  align-content: center;
+  min-height: 96svh;
+  padding-block: 8svh;
+}
+.job__title { font-family: var(--font-display); letter-spacing: -0.025em; }
+.job__company {
+  display: block;
+  font-size: clamp(2.75rem, 5vw, 6rem);
+  font-weight: 700;
+  line-height: 0.9;
+}
+.job__client {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: var(--t-m);
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.job__role {
+  margin-top: 1.25rem;
+  font-size: clamp(1rem, 0.75rem + 0.35vw, 1.375rem);
+  font-weight: 700;
+  line-height: 1.5;
+}
+.job__period {
+  display: block;
+  font-size: clamp(0.875rem, 0.6rem + 0.3vw, 1.125rem);
+  font-weight: 400;
+  color: var(--color-text-mid);
+}
+.job__mission {
+  max-width: 34em;
+  margin-top: 1.25rem;
+  font-size: var(--t-corps);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.job__impact {
+  max-width: 36em;
+  margin-top: 1rem;
+  font-size: clamp(1rem, 0.75rem + 0.35vw, 1.375rem);
+  line-height: 1.5;
+  color: var(--color-text-mid);
+}
+.job__impact li { padding-block: 0.34rem; border-top: 1px solid rgb(107 114 128 / 0.28); text-wrap: pretty; }
+.job__stack {
+  max-width: 40em;
+  margin-top: 1rem;
+  font-size: clamp(0.875rem, 0.6rem + 0.3vw, 1.125rem);
+  line-height: 1.7;
+  color: var(--color-text-mid);
+}
+
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .corridor {
+    z-index: 3;
+    height: var(--band);
+    margin-top: calc(-1 * var(--band) - 1.5rem);
+    margin-inline: -1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .corridor__figure { --size: min(calc(var(--band) * 0.5), calc(78vw / (var(--chars) * 0.54))); }
+  .corridor__label { font-size: 1.375rem; }
+  /* La fenêtre est basse : le reflet se perd avant son bord */
+  .corridor__echo { background-image: linear-gradient(0deg, transparent 12%, rgb(232 168 56 / 0.5) 14%, transparent 34%); }
+  .job__stack, .job__period { font-size: 0.9375rem; }
+  .experience__wall { margin-left: 0; padding: 0 0 2rem; }
+  .job { min-height: 0; padding-block: 3rem 2.5rem; }
+  .job__company { font-size: clamp(2.75rem, 13vw, 5rem); }
+}

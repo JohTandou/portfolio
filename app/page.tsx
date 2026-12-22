@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { Voyage } from "./components/Voyage";
 import { HeroSection } from "./sections/HeroSection";
 import { IdentitySection } from "./sections/IdentitySection";
 import { ExperienceLogSection } from "./sections/ExperienceLogSection";
@@ -24,9 +25,11 @@ export default function HomePage() {
   return (
     <>
       <HeroSection />
-      <IdentitySection />
-      <ExperienceLogSection />
-      <MissionsArchiveSection />
+      <Voyage>
+        <IdentitySection />
+        <ExperienceLogSection />
+        <MissionsArchiveSection />
+      </Voyage>
       <HumanProtocolsSection />
       <TechArsenalSection />
       <LanguageModulesSection />

@@ -1,11 +1,10 @@
 "use client";
 
 import { gsap } from "gsap";
-import { SplitText } from "gsap/SplitText";
 import { useEffect, useRef, useState } from "react";
 import type { HeroMode } from "../components/ChargeControl";
 import { registerPlugins } from "../engine/clock";
-import { FALL } from "../engine/easing";
+import { dropText } from "../engine/fall";
 import { ignite, IGNITION_CLASS, rememberVisit } from "../engine/ignition";
 import { journey, PAN_SPEED } from "../engine/journey";
 import type { Stage } from "../scene/stage";
@@ -18,30 +17,6 @@ const WIDE = "(min-width: 900px) and (min-aspect-ratio: 1/1) and (prefers-reduce
 function shouldStayStill(): boolean {
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches || Boolean(connection?.saveData);
-}
-
-/** Les textes abrités tombent en place, ligne par ligne, puis tiennent. */
-function dropText(root: HTMLElement) {
-  root.querySelectorAll<HTMLElement>("[data-fall]").forEach((element, index) => {
-    const delay = index * 0.07;
-    if (element.dataset.fall === "block") {
-      gsap.from(element, {
-        clipPath: "inset(0% 0% 100% 0%)", y: -18, duration: 0.8, delay, ease: FALL, clearProps: "all",
-      });
-      return;
-    }
-    SplitText.create(element, {
-      type: "lines",
-      mask: "lines",
-      autoSplit: true,
-      onSplit(split) {
-        return gsap.from(split.lines, {
-          yPercent: -105, duration: 0.9, delay, stagger: 0.07, ease: FALL,
-          onComplete: () => split.revert(),
-        });
-      },
-    });
-  });
 }
 
 /** Branche l'allumage, la scène WebGL et le travelling de sortie du hero. */
@@ -63,7 +38,6 @@ export function useHeroScene() {
     }
 
     registerPlugins();
-    gsap.registerPlugin(SplitText);
     const slot = section.querySelector<HTMLElement>("[data-scene-slot]")!;
     const image = section.querySelector<HTMLImageElement>(".hero__plate img")!;
     const name = section.querySelector<HTMLElement>("h1")!;

@@ -23,22 +23,22 @@ Constat fait sur les fichiers, qui structure toute la refonte :
 
 ### Mesures (build de production, `shoot.mjs` et `audit.mjs`)
 
-| Mesure | Avant | Cible | Lot 1 |
-|---|---|---|---|
-| LCP mobile bridé | 1 808 ms | < 2 500 ms | 1 936 ms |
-| CLS mobile | 0,037 | < 0,05 | 0,006 |
-| Premier écran stable, mobile | 10,7 s | < 4 s hors pluie ambiante | non mesurable : la pluie ne s'arrête jamais. Allumage plafonné à 2,6 s, testé |
-| Vidéo préchargée sans être affichée | 7,8 Mo | 0 | 0 |
-| JS (gzip) | 213 Ko | ≤ 230 Ko, dont WebGL différé | **267 Ko** : framer-motion cohabite avec GSAP jusqu'au lot 5 |
-| Violations axe sérieuses | 1 (carrousel inaccessible au clavier) | 0 | 0 |
-| Nœuds de contraste à vérifier | 185 | tous vérifiés | 361, texte sur image, lus sur captures pour le hero et la navigation |
-| Textes cachés en mouvement réduit | 14 | 0 | 0 |
-| Cibles tactiles trop petites | 7, dont des points de 8 px | 0 | carrousels et liens de missions, refaits au lot 2 |
-| Tests unitaires | 316 / 316 | au vert | 332 / 332 |
-| E2E chromium (ordinateur + mobile) | 32 / 32 | au vert | 54 / 54 |
-| Critique externe | non notée | ≥ 8 partout | **7,7** à la 3e et dernière passe (7,0 puis 6,7 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées |
-| E2E webkit | non mesuré, navigateur absent | au vert | non mesuré, navigateur absent |
-| Lint | non configuré : `next lint` pose une question interactive | configuré et au vert | 0 erreur, 3 avertissements |
+| Mesure | Avant | Cible | Lot 1 | Lot 2 |
+|---|---|---|---|---|
+| LCP mobile bridé | 1 808 ms | < 2 500 ms | 1 936 ms | 2 008 ms |
+| CLS mobile | 0,037 | < 0,05 | 0,006 | 0 : la place du bouton de charge est réservée dès le premier affichage |
+| Premier écran stable, mobile | 10,7 s | < 4 s hors pluie ambiante | non mesurable : la pluie ne s'arrête jamais. Allumage plafonné à 2,6 s, testé | inchangé |
+| Vidéo préchargée sans être affichée | 7,8 Mo | 0 | 0 | 0 |
+| JS (gzip) | 213 Ko | ≤ 230 Ko, dont WebGL différé | **267 Ko** : framer-motion cohabite avec GSAP jusqu'au lot 5 | **281 Ko** : scène du trajet et GSAP Flip en plus, framer-motion sort au lot 5 |
+| Violations axe sérieuses | 1 (carrousel inaccessible au clavier) | 0 | 0 | 0 |
+| Nœuds de contraste à vérifier | 185 | tous vérifiés | 361, texte sur image, lus sur captures pour le hero et la navigation | 240, texte sur image. Trois dossiers sur six mesurés au pixel : au moins 4,7:1 |
+| Textes cachés en mouvement réduit | 14 | 0 | 0 | 0 |
+| Cibles tactiles trop petites | 7, dont des points de 8 px | 0 | carrousels et liens de missions, refaits au lot 2 | 0 |
+| Tests unitaires | 316 / 316 | au vert | 332 / 332 | 333 / 333 |
+| E2E chromium (ordinateur + mobile) | 32 / 32 | au vert | 54 / 54 | 66 / 66 |
+| Critique externe | non notée | ≥ 8 partout | **7,7** à la 3e et dernière passe (7,0 puis 6,7 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées | **7,0** à la 3e et dernière passe (6,7 puis 7,0 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées |
+| E2E webkit | non mesuré, navigateur absent | au vert | non mesuré, navigateur absent | non mesuré, navigateur absent |
+| Lint | non configuré : `next lint` pose une question interactive | configuré et au vert | 0 erreur, 3 avertissements | 0 erreur |
 
 Seule erreur console : le script Vercel Analytics, absent hors Vercel. À isoler en local, pas à masquer.
 
@@ -241,7 +241,7 @@ Contenu conservé : intitulé, phrase d'expérience, pile, accroche, preuves Tal
 │ Île-de-France  3 ans   EFREI   Paris Cité│
 ```
 
-La photo garde ses vraies couleurs : un recruteur doit reconnaître Joh. Quand la lampe s'allume, un dégradé ambre éclaire son bord droit.
+La photo garde ses vraies couleurs : un recruteur doit reconnaître Joh. La lampe du bureau n'éclaire que le tranchant droit du cadre, jamais le visage.
 
 ### 3. Expérience
 
@@ -252,7 +252,9 @@ La photo garde ses vraies couleurs : un recruteur doit reconnaître Joh. Quand l
 │░░1 ░░░2░░3 4 5 ░░░░░│▓ mission, réalisations, pile│
 ```
 
-Section collante. La caméra **avance** dans le couloir : une lampe par mission, celle qu'on lit s'allume. Tout le contenu est dans le HTML, y compris sans JavaScript. Mobile : bandeau d'image collant en haut, missions en flux dessous.
+Section collante. La caméra **avance** dans le couloir et marque un arrêt devant chaque mission : une lampe par mission, celle qu'on lit s'allume. Le chiffre à retenir (200+, 1M+, 20, 64, 6) vient du fond, se dresse sur le sol mouillé avec son reflet, puis passe près de nous. Chaque chiffre est déjà écrit dans les faits de la mission, un test le vérifie ; leurs places et leurs tailles diffèrent, pour que cinq missions ne soient pas cinq fois la même image. Tout le contenu est dans le HTML, y compris sans JavaScript. Mobile : bandeau d'image collant en haut, missions en flux dessous, le chiffre dans le bandeau.
+
+**Passage vers les missions.** Les deux murs sombres se rejoignent. L'enseigne « Six projets » traverse avec eux, sinon ce passage serait un écran vide.
 
 ### 4. Missions
 
@@ -270,7 +272,7 @@ Section collante. La caméra **avance** dans le couloir : une lampe par mission,
 
 Aucune capture des projets n'est fournie, et il n'y en aura pas de fausse. Chaque projet reçoit un **plan au trait** tiré de ses faits : le réseau de 9 agents et 5 routes de Swarm, le parcours du robot de Puck Collector. Survoler ou cibler une ligne change le plan projeté sur la table.
 
-**Dossier.** Le plan quitte la table, grandit et devient l'ouverture plein écran (GSAP Flip) ; le nom fait le même trajet. Contexte, réalisations, pile, liens, mission suivante. Adresse partageable `#mission-topseeker`, bouton retour du navigateur, Échap, focus rendu.
+**Dossier.** Le plan quitte la table, grandit et devient l'ouverture plein écran (GSAP Flip) ; le nom fait le même trajet. On reste dans l'atelier, dans la pénombre. Contexte, chiffre à retenir quand les faits en donnent un (100+ utilisateurs, 9 agents), réalisations, pile, liens, mission suivante. Adresse partageable `#mission-topseeker`, bouton retour du navigateur, Échap, focus rendu.
 
 ### 5. Soft skills
 
@@ -383,17 +385,23 @@ app/engine/
   clock.ts      ticker GSAP -> Lenis -> ScrollTrigger -> scène (une seule horloge)
   journey.ts    pilote : lieu (0 à 9), exposition, charge, anneaux
   easing.ts     chute, réponse
+  strip.ts      la bande des lieux : calcul pur, commun au DOM et au shader
+  fall.ts       chute des textes, partagée par toutes les sections
 app/scene/      chargé en différé, après le premier rendu du hero
   stage.ts      canvas OGL unique, logé dans le lieu affiché ; densité 2 / 1,5
   plates.ts     deux images à la fois, relief, sol, néons, allumage
   rain.ts       gouttes, collision avec les textes, arrêt en plein vol
   name.ts       le nom en miroir de la ville ; nameField.ts prépare ses arêtes
   pace.ts       palier adaptatif
-  glass.ts      gouttes et réfraction sur vitre (lot 2)
+  rig.ts        le canvas unique, prêté au lieu qui occupe l'écran
+  voyage.ts     scène du trajet identité, expérience, missions
+  glass.ts      gouttes et réfraction sur vitre, sol mouillé, lampes
   obstacles.ts  carte des impacts tirée des textes réels, refaite au redimensionnement
 public/depth/   masques dérivés, dans de nouveaux fichiers
 ```
 
+- **Trajet.** Un seul cadre collant pour trois sections. On défile vers le bas, la caméra file sur le côté. La scène WebGL dessine d'abord les images exactement à leur place, puis leur rend la vie : l'échange avec les `<img>` ne se voit pas.
+- Aucun `overflow` sur la page quand un calque s'ouvre : il décroche les cadres collants.
 - Les gouttes sont calculées dans le shader de sommets ; le CPU n'écrit que des uniforms.
 - **Palier adaptatif** (`pace.ts`). Au-delà de 20 ms par image pendant 0,7 s, on baisse la densité, puis les gouttes. Avant d'effacer la scène, on tente encore la qualité plancher. Un sacrifice inutile est rendu : un appareil bridé à 30 images par seconde garde toute sa qualité. Le compteur affiche le nombre réel de gouttes ; la cadence ne s'affiche qu'à partir de 50 images par seconde.
 - Les gouttes sont dessinées en un seul tracé, sans instances : sans carte graphique, on passe d'environ 10 à 60 images par seconde.

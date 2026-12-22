@@ -20,6 +20,7 @@ export const EXPERIENCE_DATA: ExperienceEntry[] = [
       "Scripts SQL et tests JUnit",
       "Recette, mise en production et support utilisateur",
     ],
+    highlight: { value: "200+", label: "utilisateurs" },
     stack: ["Java", "Swing", "Oracle SQL", "JUnit", "Maven", "GitLab", "Eclipse"],
   },
   {
@@ -38,6 +39,7 @@ export const EXPERIENCE_DATA: ExperienceEntry[] = [
       "Intégration d'API REST",
       "Optimisation du rendu des fichiers Excel/CSV de 1M+ lignes, réduisant drastiquement le temps de chargement",
     ],
+    highlight: { value: "1M+", label: "lignes par fichier" },
     stack: ["Angular", "TypeScript", "REST API", "GitLab"],
   },
   {
@@ -58,6 +60,7 @@ export const EXPERIENCE_DATA: ExperienceEntry[] = [
       "API REST en Python/FastAPI + tests Pytest",
       "Déploiement et support direct de 20 utilisateurs finaux",
     ],
+    highlight: { value: "20", label: "utilisateurs accompagnés" },
     stack: ["React", "JavaScript", "Python", "FastAPI", "Firebase", "Pytest", "GitLab", "Postman"],
   },
   {
@@ -76,6 +79,7 @@ export const EXPERIENCE_DATA: ExperienceEntry[] = [
       "Tests de charge et robustesse en conditions dégradées",
       "64 tests JUnit corrigés, couverture +7%",
     ],
+    highlight: { value: "64", label: "tests JUnit corrigés" },
     stack: ["Java", "JUnit", "Android", "GitLab", "Postman"],
   },
   {
@@ -95,6 +99,7 @@ export const EXPERIENCE_DATA: ExperienceEntry[] = [
       "Géolocalisation temps réel avec cartes interactives",
       "Participation aux daily scrums en équipe agile",
     ],
+    highlight: { value: "6", label: "écrans modernisés" },
     stack: ["Xamarin", "C#", "XAML", "MVVM", "Firebase Cloud Messaging", "JavaScript"],
   },
 ];

@@ -1,197 +1,63 @@
-"use client";
-
-import { useRef, useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { BackgroundSection } from "../components/BackgroundSection";
-import { ExperienceCard } from "../components/ExperienceCard";
-import { SectionWrapper } from "../components/SectionWrapper";
-import { EXPERIENCE_DATA } from "../lib/experience";
-import { DESKTOP_CARD_WIDTH } from "../lib/constants";
-import { useReducedMotion } from "../providers/ReducedMotionProvider";
-import { useAnimationFallback } from "../hooks/useAnimationFallback";
-import { useMediaQuery } from "../hooks/useMediaQuery";
 import { COPY } from "../lib/copy";
+import { formatPeriod } from "../lib/dates";
+import { EXPERIENCE_DATA } from "../lib/experience";
+import type { ExperienceEntry } from "../types";
 
-/* Journal d'expérience — carrousel horizontal avec snap scroll. */
-export function ExperienceLogSection() {
-  const { isReducedMotion } = useReducedMotion();
-  const fallbackRef = useAnimationFallback(3000);
-  const isMobile = useMediaQuery("(max-width: 767px)");
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
+/* Expérience : on avance dans le couloir, une lampe par mission.
+   Le chiffre à retenir se tient debout sur le sol mouillé ; il ne fait que
+   redire, en grand, un fait écrit dans la mission. */
 
-  const [cardWidth, setCardWidth] = useState(DESKTOP_CARD_WIDTH);
-  const gap = 24;
+const DISPLAY_COMPANY: Record<string, string> = { TALAN: "Talan", "HARDIS GROUP": "Hardis Group" };
 
-  /* Mise à jour de la largeur de carte selon la taille d'écran */
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const updateWidth = () => {
-      setCardWidth(window.innerWidth < 768 ? Math.min(DESKTOP_CARD_WIDTH, window.innerWidth * 0.85) : DESKTOP_CARD_WIDTH);
-    };
-    updateWidth();
-    window.addEventListener("resize", updateWidth);
-    return () => window.removeEventListener("resize", updateWidth);
-  }, []);
+/** Taille de chaque chiffre, accordée à sa place dans le couloir (useVoyage). */
+const STATURES = [1, 1.12, 0.86, 1.18, 1.7];
 
-  /* Calcul de l'index actif depuis le scroll */
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const handleScroll = () => {
-      const scrollLeft = container.scrollLeft;
-      const newIndex = Math.round(scrollLeft / (cardWidth + gap));
-      setActiveIndex(Math.min(Math.max(newIndex, 0), EXPERIENCE_DATA.length - 1));
-    };
-
-    container.addEventListener("scroll", handleScroll, { passive: true });
-    return () => container.removeEventListener("scroll", handleScroll);
-  }, [cardWidth, gap]);
-
-  const scrollLeft = () => {
-    const container = containerRef.current;
-    if (!container) return;
-    container.scrollBy({ left: -(cardWidth + gap), behavior: "smooth" });
-  };
-
-  const scrollRight = () => {
-    const container = containerRef.current;
-    if (!container) return;
-    container.scrollBy({ left: cardWidth + gap, behavior: "smooth" });
-  };
-
-  /* Recentrage fluide sur une carte précise (dots + clic direct sur une carte) */
-  const goToIndex = (index: number) => {
-    const container = containerRef.current;
-    if (!container) return;
-    container.scrollTo({ left: index * (cardWidth + gap), behavior: "smooth" });
-  };
-
+function StandingFigure({ entry, stature }: { entry: ExperienceEntry; stature: number }) {
+  const { value, label } = entry.highlight;
   return (
-    <BackgroundSection
-      id="experience"
-      backgroundImage="/backgrounds/professional-experience.jpg"
-      contentPosition="right"
-      wideContent
-    >
-      <SectionWrapper>
-        <div ref={fallbackRef}>
-          {/* Titre et sous-titre */}
-          <div className="mb-16 px-6 text-center md:px-12">
-            <motion.h2
-              className="font-display font-bold tracking-tight"
-              style={{
-                fontSize: "clamp(2.5rem, 5vw, 4.5rem)",
-                color: "var(--color-text-high)",
-              }}
-              initial={isReducedMotion ? undefined : { opacity: 0, y: 30 }}
-              whileInView={isReducedMotion ? undefined : { opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            >
-              EXPERIENCE_LOG
-            </motion.h2>
-            <motion.p
-              className="mt-4 font-body text-lg"
-              style={{ color: "var(--color-text-mid)" }}
-              initial={isReducedMotion ? undefined : { opacity: 0, y: 20 }}
-              whileInView={isReducedMotion ? undefined : { opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{
-                duration: 0.5,
-                delay: 0.1,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-            >
-              {COPY.experienceSubtitle}
-            </motion.p>
-          </div>
+    <div className="corridor__figure" data-figure="" style={{ "--chars": Math.max(value.length, 2), "--stature": stature } as React.CSSProperties}>
+      <span className="corridor__value">{value}</span>
+      <span className="corridor__label">{label}</span>
+      <span className="corridor__echo">{value}</span>
+    </div>
+  );
+}
 
-          {/* Carrousel horizontal scrollable */}
-          <div
-            ref={containerRef}
-            tabIndex={0}
-            role="region"
-            aria-label="Carrousel d’expériences"
-            className="scrollbar-hide flex items-start gap-6 overflow-x-auto scroll-smooth"
-            style={{
-              scrollSnapType: "x mandatory",
-              paddingLeft: isMobile ? "7.5vw" : `calc(50% - ${DESKTOP_CARD_WIDTH / 2}px)`,
-              paddingRight: isMobile ? "7.5vw" : `calc(50% - ${DESKTOP_CARD_WIDTH / 2}px)`,
-              WebkitOverflowScrolling: "touch",
-            }}
-          >
-            {EXPERIENCE_DATA.map((entry, index) => (
-              <div
-                key={entry.id}
-                className="flex-shrink-0"
-                onClick={(e: React.MouseEvent<HTMLDivElement>) => {
-                  // Clic sur une carte = recentrage, sauf si l'utilisateur
-                  // interagit avec un lien/bouton interne (on laisse alors
-                  // le comportement natif s'exécuter).
-                  if ((e.target as HTMLElement).closest("a, button")) return;
-                  goToIndex(index);
-                }}
-                style={{
-                  width: `min(${DESKTOP_CARD_WIDTH}px, 85vw)`,
-                  scrollSnapAlign: "center",
-                  cursor: index === activeIndex ? "default" : "pointer",
-                }}
-              >
-                <ExperienceCard
-                  entry={entry}
-                  index={index}
-                  isActive={true}
-                />
-              </div>
-            ))}
-          </div>
+function Mission({ entry }: { entry: ExperienceEntry }) {
+  const isInternship = entry.status === "internship";
+  return (
+    <li id={`experience-${entry.id}`} className="job" data-step="">
+      <h3 className="job__title">
+        <span className="job__company" data-fall="lines">{DISPLAY_COMPANY[entry.company] ?? entry.company}</span>
+        <span className="job__client" data-fall="lines">{entry.client}</span>
+      </h3>
+      <p className="job__role">
+        {entry.role.replace(" (Internship)", "")}{isInternship ? ", stage" : ""}
+        <span className="font-mono job__period">{formatPeriod(entry.startDate, entry.endDate)}, {entry.location}</span>
+      </p>
+      <p className="job__mission">{entry.mission}</p>
+      <ul className="job__impact">
+        {entry.impact.map((fact) => <li key={fact}>{fact}</li>)}
+      </ul>
+      <p className="font-mono job__stack">{entry.stack.join(", ")}</p>
+    </li>
+  );
+}
 
-          {/* Flèches de navigation — visibles sur tous les écrans, au-dessus des dots */}
-          <div className="flex items-center justify-center gap-4 mt-8">
-            <button
-              className="glass-btn font-mono text-2xl px-4 py-2"
-              style={{ color: "var(--color-accent-1)" }}
-              onClick={scrollLeft}
-              aria-label="Expérience précédente"
-              type="button"
-            >
-              &lt;
-            </button>
-            <button
-              className="glass-btn font-mono text-2xl px-4 py-2"
-              style={{ color: "var(--color-accent-1)" }}
-              onClick={scrollRight}
-              aria-label="Expérience suivante"
-              type="button"
-            >
-              &gt;
-            </button>
-          </div>
-
-          {/* Indicateurs de pagination */}
-          <div className="mt-8 flex items-center justify-center gap-2">
-            {EXPERIENCE_DATA.map((_, index) => (
-              <button
-                key={index}
-                className="h-2 w-2 rounded-full transition-all duration-300"
-                style={{
-                  backgroundColor:
-                    index === activeIndex
-                      ? "var(--color-accent-1)"
-                      : "var(--color-text-dim)",
-                  opacity: index === activeIndex ? 1 : 0.4,
-                  transform: index === activeIndex ? "scale(1.3)" : "scale(1)",
-                }}
-                onClick={() => goToIndex(index)}
-                aria-label={`Aller à l'expérience ${index + 1}`}
-                type="button"
-              />
-            ))}
-          </div>
-        </div>
-      </SectionWrapper>
-    </BackgroundSection>
+export function ExperienceLogSection() {
+  return (
+    <section id="experience" className="experience" aria-labelledby="experience-title">
+      <div className="corridor" aria-hidden="true">
+        {EXPERIENCE_DATA.map((entry, index) => (
+          <StandingFigure key={entry.id} entry={entry} stature={STATURES[index % STATURES.length]} />
+        ))}
+      </div>
+      <div className="experience__wall">
+        <h2 id="experience-title" className="experience__title" data-fall="lines" data-late="">{COPY.experienceSubtitle}</h2>
+        <ol className="experience__list">
+          {EXPERIENCE_DATA.map((entry) => <Mission key={entry.id} entry={entry} />)}
+        </ol>
+      </div>
+    </section>
   );
 }

@@ -4,6 +4,10 @@ import "./globals.css";
 import "./styles/system.css";
 import "./styles/nav.css";
 import "./styles/hero.css";
+import "./styles/voyage.css";
+import "./styles/identity.css";
+import "./styles/experience.css";
+import "./styles/missions.css";
 
 import { satoshi } from "./fonts";
 import { ReducedMotionProvider } from "./providers/ReducedMotionProvider";

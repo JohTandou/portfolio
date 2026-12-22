@@ -59,7 +59,7 @@ export function onTick(callback: (time: number, deltaMs: number) => void) {
 }
 
 /** Conduit la caméra jusqu'à un lieu, puis y place le focus clavier. */
-export function travelTo(id: string) {
+export function travelTo(id: string, { isInstant = false } = {}) {
   const target = document.getElementById(id);
   if (!target) return;
 
@@ -71,15 +71,16 @@ export function travelTo(id: string) {
   };
 
   if (lenis) {
+    /* Lenis applique lui-même scroll-padding-top et scroll-margin-top */
     lenis.scrollTo(isTop ? 0 : target, {
-      offset: isTop ? 0 : -NAV_OFFSET,
+      immediate: isInstant,
       duration: 1.1,
       easing: (t: number) => 1 - Math.pow(1 - t, 4),
-      onComplete: giveFocus,
+      onComplete: isInstant ? undefined : giveFocus,
     });
   } else {
     if (isTop) window.scrollTo(0, 0);
     else target.scrollIntoView();
-    giveFocus();
+    if (!isInstant) giveFocus();
   }
 }

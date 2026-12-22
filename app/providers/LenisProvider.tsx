@@ -2,7 +2,7 @@
 
 import type Lenis from "lenis";
 import { useEffect, useRef } from "react";
-import { NAV_OFFSET, startClock, stopClock } from "../engine/clock";
+import { startClock, stopClock } from "../engine/clock";
 import { useReducedMotion } from "./ReducedMotionProvider";
 
 type LenisWindow = Window & { __lenis?: Lenis };
@@ -46,7 +46,7 @@ export function LenisProvider({ children }: { children: React.ReactNode }) {
 
     const lenis = startClock();
     (window as LenisWindow).__lenis = lenis;
-    if (target) lenis.scrollTo(target, { immediate: true, offset: -NAV_OFFSET });
+    if (target) lenis.scrollTo(target, { immediate: true });
     else lenis.scrollTo(start, { immediate: true });
 
     return () => {

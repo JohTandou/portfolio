@@ -23,6 +23,18 @@ export const journey = {
   measured: { drops: 0, fps: 0 },
 };
 
+/** Le trajet qui suit le hero : identité, expérience, missions. */
+export const voyage = {
+  /** Position dans la bande des lieux, fractionnaire pendant un trajet. */
+  place: 0,
+  /** Mission lue dans le couloir : -1 avant la première. */
+  step: -1,
+  /** Avancée depuis le hero : 0 à l'arrivée du cadre, 1 un tiers d'écran plus loin. */
+  approach: 0,
+  /** Le cadre collant remplit l'écran : la scène lui revient. */
+  isCovering: false,
+};
+
 /** Course de chaque plan pendant le travelling. La silhouette reste solidaire de
  *  la ville, puisqu'elle y est peinte ; le nom file plus vite et passe derrière
  *  elle. Ville : part de la largeur de l'image. Nom : part de l'écran. */
