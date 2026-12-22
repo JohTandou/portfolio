@@ -32,7 +32,7 @@ export function KonamiEasterEgg() {
             className="pointer-events-none fixed inset-0 z-[100]"
             style={{
               background:
-                "repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,240,255,0.1) 2px, rgba(0,240,255,0.1) 4px)",
+                "repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(62,207,178,0.1) 2px, rgba(62,207,178,0.1) 4px)",
               mixBlendMode: "difference",
             }}
             initial={{ opacity: 0 }}

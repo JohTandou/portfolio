@@ -30,10 +30,15 @@ export function ReducedMotionProvider({
 }) {
   const [isReducedMotion, setIsReducedMotion] = useState(false);
 
+  /* Suit la préférence du système, y compris si elle change en cours de visite */
   useEffect(() => {
-    /* Clear stale localStorage from removed toggle button */
+    /* Reste d'un ancien bouton : cette clé ne doit plus rien décider */
     localStorage.removeItem("reduced-motion");
-    setIsReducedMotion(false);
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setIsReducedMotion(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
   }, []);
 
   /* Synchronisation de la classe CSS .reduced-motion sur <html> */
@@ -46,7 +51,7 @@ export function ReducedMotionProvider({
   }, [isReducedMotion]);
 
   const toggleReducedMotion = useCallback(() => {
-    /* No-op — toggle button has been removed, effects always active */
+    /* Conservé pour les composants existants : seul le système décide */
   }, []);
 
   return (

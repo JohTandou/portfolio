@@ -1,234 +1,154 @@
-import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createRoot } from 'react-dom/client';
-import { Navigation } from '../Navigation';
-import { act } from 'react';
+import React, { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Mock next/image
-vi.mock('next/image', () => ({
-  default: (props: Record<string, unknown>) => (
-    // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
-    <img {...props} data-testid="next-image" />
-  ),
+const { mockTravelTo, mockHoldScroll, mockToggleAudio, audio, position } = vi.hoisted(() => ({
+  mockTravelTo: vi.fn(),
+  mockHoldScroll: vi.fn(),
+  mockToggleAudio: vi.fn(),
+  audio: { isActive: false },
+  position: { report: (_position: number, _hasLeftHero: boolean) => {} },
 }));
-
-// Mock providers and framer-motion
-vi.mock('../providers/ReducedMotionProvider', () => ({
-  useReducedMotion: () => ({ isReducedMotion: true }),
-}));
-
-vi.mock('framer-motion', () => ({
-  motion: {
-    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-    button: ({ children, ...props }: any) => <button {...props}>{children}</button>,
+vi.mock("../../engine/clock", () => ({ travelTo: mockTravelTo, holdScroll: mockHoldScroll }));
+vi.mock("../../engine/position", () => ({
+  watchPosition: (onChange: typeof position.report) => {
+    position.report = onChange;
+    return () => {};
   },
-  AnimatePresence: ({ children }: any) => <div>{children}</div>,
+}));
+vi.mock("../../hooks/useAudioPlayer", () => ({
+  useAudioPlayer: () => ({ isActive: audio.isActive, toggle: mockToggleAudio, activate: vi.fn(), deactivate: vi.fn() }),
+}));
+vi.mock("next/image", () => ({
+  // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+  default: ({ fill, priority, quality, ...props }: Record<string, unknown>) => <img {...props} />,
 }));
 
-// Mock IntersectionObserver
-vi.stubGlobal('IntersectionObserver', vi.fn(() => ({
-  observe: vi.fn(),
-  unobserve: vi.fn(),
-  disconnect: vi.fn(),
-})));
+import { PLACES } from "../../lib/places";
+import { Navigation } from "../Navigation";
 
-// Mock useAudioPlayer
-const mockToggleAudio = vi.fn();
-let mockIsAudioActive = false;
+let container: HTMLElement;
+let root: Root;
 
-vi.mock('../../hooks/useAudioPlayer', () => ({
-  useAudioPlayer: () => ({
-    isActive: mockIsAudioActive,
-    toggle: mockToggleAudio,
-    activate: vi.fn(),
-    deactivate: vi.fn(),
-  }),
-}));
+function renderNavigation() {
+  act(() => root.render(<Navigation />));
+}
 
-// Mock lucide-react icons
-vi.mock('lucide-react', () => ({
-  Volume2: (props: any) => <span data-testid="volume-2" {...props}>VOL2</span>,
-  VolumeX: (props: any) => <span data-testid="volume-x" {...props}>VOLX</span>,
-}));
+beforeEach(() => {
+  vi.clearAllMocks();
+  audio.isActive = false;
+  /* jsdom n'implémente pas l'ouverture des <dialog>. Mouvement réduit : la
+     fermeture est immédiate, sans attendre une animation. */
+  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) { this.open = true; });
+  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) { this.open = false; });
+  vi.spyOn(window, "matchMedia").mockImplementation((media: string) => ({
+    matches: true, media, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  }) as unknown as MediaQueryList);
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
 
-describe('Navigation', () => {
-  it('should render navigation links', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<Navigation />);
-    });
-    
-    expect(container.textContent).toContain('IDENTITÉ');
-    expect(container.textContent).toContain('EXPÉRIENCE');
-    expect(container.textContent).toContain('CONTACT');
+afterEach(() => {
+  act(() => root.unmount());
+  document.body.innerHTML = "";
+  vi.restoreAllMocks();
+});
+
+describe("Navigation — où je suis", () => {
+  it("offre un lien nommé vers chacun des dix lieux, dans l'ordre de la page", () => {
+    renderNavigation();
+    const ticks = Array.from(container.querySelectorAll<HTMLAnchorElement>(".nav__tick"));
+    expect(ticks.map((tick) => tick.getAttribute("href"))).toEqual(PLACES.map(({ id }) => `#${id}`));
+    ticks.forEach((tick, index) => expect(tick.getAttribute("aria-label")).toBe(PLACES[index].name));
+  });
+
+  it("affiche et annonce le lieu courant", () => {
+    renderNavigation();
+    act(() => position.report(3.4, true));
+    expect(container.querySelector(".nav__place")?.textContent).toBe("Missions");
+    const current = container.querySelectorAll('.nav__tick[aria-current="location"]');
+    expect(current).toHaveLength(1);
+    expect(current[0].getAttribute("aria-label")).toBe("Missions");
+    /* Hors du hero, la barre reçoit un fond : le contenu passe dessous */
+    expect(container.querySelector("header")?.hasAttribute("data-sheltered")).toBe(true);
   });
 });
 
-describe('Logo button', () => {
-  it('should render the desktop logo image with correct alt text', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<Navigation />);
-    });
-
-    const logoImage = container.querySelector('[alt="Logo JOH TANDOU"]');
-    expect(logoImage).not.toBeNull();
-    expect(logoImage?.getAttribute('src')).toBe('/logo.png');
-    expect(logoImage?.getAttribute('data-testid')).toBe('next-image');
+describe("Navigation — où aller", () => {
+  it("garde le contact accessible en permanence", () => {
+    renderNavigation();
+    const contact = container.querySelector<HTMLAnchorElement>('header a.button[href="#contact"]');
+    expect(contact?.textContent).toBe("Contacter");
   });
 
-  it('should have an accessible aria-label on the desktop logo button', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<Navigation />);
-    });
-
-    const logoButton = container.querySelector('[aria-label="Retour à l\'accueil — JOH TANDOU"]');
-    expect(logoButton).not.toBeNull();
-    expect(logoButton?.tagName).toBe('BUTTON');
+  it("ramène à l'accueil depuis le logo", () => {
+    document.body.insertAdjacentHTML("beforeend", '<section id="hero"></section>');
+    renderNavigation();
+    const brand = container.querySelector<HTMLAnchorElement>(".nav__brand")!;
+    expect(brand.getAttribute("aria-label")).toContain("Joh Tandou");
+    expect(brand.querySelector("img")?.getAttribute("src")).toBe("/logo.png");
+    act(() => brand.click());
+    expect(mockTravelTo).toHaveBeenCalledWith("hero");
   });
 
-  it('should have a 44px touch target on the desktop logo button', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<Navigation />);
-    });
-
-    const logoButton = container.querySelector('[aria-label="Retour à l\'accueil — JOH TANDOU"]');
-    expect(logoButton).not.toBeNull();
-    // Vérifie les classes de touch target : h-11 (44px) et min-w-[44px]
-    expect(logoButton?.className).toContain('h-11');
-    expect(logoButton?.className).toContain('min-w-[44px]');
-  });
-
-  it('should render the mobile logo image with correct alt and src', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<Navigation />);
-    });
-
-    const mobileButton = container.querySelector('[aria-label="Retour à l\'accueil"]');
-    expect(mobileButton).not.toBeNull();
-    expect(mobileButton?.tagName).toBe('BUTTON');
-
-    const mobileImage = mobileButton?.querySelector('img');
-    expect(mobileImage).not.toBeNull();
-    expect(mobileImage?.getAttribute('alt')).toBe('JOH TANDOU');
-    expect(mobileImage?.getAttribute('src')).toBe('/logo.png');
-  });
-
-  it('should have correct touch target and styling on the mobile logo button', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<Navigation />);
-    });
-
-    const mobileButton = container.querySelector('[aria-label="Retour à l\'accueil"]');
-    expect(mobileButton).not.toBeNull();
-    // Le logo mobile est désormais un mot-symbole horizontal : hauteur 44px, largeur adaptative
-    expect(mobileButton?.className).toContain('h-11');
-    expect(mobileButton?.className).toContain('min-h-[44px]');
-    expect(mobileButton?.className).toContain('min-w-[44px]');
-    // Ne doit PAS être carré (pas de w-11)
-    expect(mobileButton?.className).not.toContain('w-11');
-    // Caché sur desktop, visible sur mobile
-    expect(mobileButton?.className).toContain('md:hidden');
-  });
-
-  it('should NOT have data-nav-glow on the desktop logo button', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<Navigation />);
-    });
-
-    const logoButton = container.querySelector('[aria-label="Retour à l\'accueil — JOH TANDOU"]');
-    expect(logoButton).not.toBeNull();
-    expect(logoButton?.hasAttribute('data-nav-glow')).toBe(false);
-  });
-
-  it('should NOT have data-nav-glow on the mobile logo button', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<Navigation />);
-    });
-
-    const mobileButton = container.querySelector('[aria-label="Retour à l\'accueil"]');
-    expect(mobileButton).not.toBeNull();
-    expect(mobileButton?.hasAttribute('data-nav-glow')).toBe(false);
+  it("laisse le navigateur gérer un clic avec touche de modification", () => {
+    document.body.insertAdjacentHTML("beforeend", '<section id="hero"></section>');
+    renderNavigation();
+    const brand = container.querySelector<HTMLAnchorElement>(".nav__brand")!;
+    act(() => { brand.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, metaKey: true })); });
+    expect(mockTravelTo).not.toHaveBeenCalled();
   });
 });
 
-describe('Audio toggle button', () => {
-  beforeEach(() => {
-    mockToggleAudio.mockReset();
-    mockIsAudioActive = false;
+describe("Navigation — plan", () => {
+  const openPlan = () => act(() => container.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!.click());
+
+  it("ouvre les dix lieux et suspend le défilement", () => {
+    renderNavigation();
+    expect(container.querySelectorAll(".plan__place")).toHaveLength(0);
+    openPlan();
+    expect(container.querySelector("dialog")?.open).toBe(true);
+    expect(container.querySelectorAll(".plan__place")).toHaveLength(PLACES.length);
+    expect(mockHoldScroll).toHaveBeenLastCalledWith(true);
   });
 
-  it('should render audio button with inactive state', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<Navigation />);
-    });
-
-    const audioButton = container.querySelector('[aria-label="Activer la musique d\'ambiance"]');
-    expect(audioButton).not.toBeNull();
-    expect(audioButton?.getAttribute('aria-pressed')).toBe('false');
-    expect(audioButton?.getAttribute('type')).toBe('button');
-    expect(container.querySelector('[data-testid="volume-x"]')).not.toBeNull();
-    expect(container.querySelector('[data-testid="volume-2"]')).toBeNull();
+  it("se ferme avec Échap et rend le défilement", () => {
+    renderNavigation();
+    openPlan();
+    act(() => { container.querySelector("dialog")!.dispatchEvent(new Event("cancel", { cancelable: true })); });
+    expect(container.querySelector("dialog")?.open).toBe(false);
+    expect(mockHoldScroll).toHaveBeenLastCalledWith(false);
   });
 
-  it('should render audio button with active state', () => {
-    mockIsAudioActive = true;
+  it("se ferme et conduit au lieu choisi", () => {
+    document.body.insertAdjacentHTML("beforeend", '<section id="missions"></section>');
+    renderNavigation();
+    openPlan();
+    act(() => container.querySelector<HTMLAnchorElement>('.plan__place[href="#missions"]')!.click());
+    expect(container.querySelector("dialog")?.open).toBe(false);
+    expect(mockTravelTo).toHaveBeenCalledWith("missions");
+  });
+});
 
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<Navigation />);
-    });
+describe("Navigation — son", () => {
+  const sound = () => container.querySelector<HTMLButtonElement>(".nav__sound")!;
 
-    const audioButton = container.querySelector('[aria-label="Désactiver la musique d\'ambiance"]');
-    expect(audioButton).not.toBeNull();
-    expect(audioButton?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('[data-testid="volume-2"]')).not.toBeNull();
-    expect(container.querySelector('[data-testid="volume-x"]')).toBeNull();
+  it("est coupé par défaut, et l'annonce", () => {
+    renderNavigation();
+    expect(sound().textContent).toBe("Activer le son");
+    expect(sound().getAttribute("aria-label")).toBe("Activer le son : musique d’ambiance");
   });
 
-  it('should call toggle when audio button is clicked', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<Navigation />);
-    });
+  it("annonce l'état actif", () => {
+    audio.isActive = true;
+    renderNavigation();
+    expect(sound().getAttribute("aria-label")).toBe("Couper le son : musique d’ambiance");
+  });
 
-    const audioButton = container.querySelector('[aria-label="Activer la musique d\'ambiance"]');
-    expect(audioButton).not.toBeNull();
-
-    act(() => {
-      (audioButton as HTMLButtonElement).click();
-    });
-
+  it("bascule au clic, y compris en mouvement réduit", () => {
+    renderNavigation();
+    act(() => sound().click());
     expect(mockToggleAudio).toHaveBeenCalledTimes(1);
-  });
-
-  it('should always render audio button regardless of reduced-motion', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<Navigation />);
-    });
-
-    // Le bouton audio doit être présent même avec isReducedMotion=true
-    const audioButtons = container.querySelectorAll('[aria-label="Activer la musique d\'ambiance"]');
-    expect(audioButtons.length).toBeGreaterThan(0);
   });
 });

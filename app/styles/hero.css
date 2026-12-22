@@ -1,0 +1,344 @@
+/* ============================================================
+   Hero : affiche en profondeur.
+   Toutes les positions découlent du cadrage de l'image, pour que le
+   nom touche toujours l'épaule de la silhouette, quel que soit l'écran.
+   ============================================================ */
+
+/* Encre du <h1> : elle s'efface quand la scène dessine le nom en métal.
+   Enregistrée comme nombre pour pouvoir être animée dans un dégradé. */
+@property --ink {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+.is-lit .hero__name { --ink: 0; }
+
+.hero {
+  position: relative;
+  background: var(--color-bg-deep);
+}
+
+.hero__scene {
+  container-type: size;
+  position: relative;
+  height: 100svh;
+  min-height: 35rem;
+  overflow: clip;
+}
+
+.hero__plate,
+.hero__stage,
+.hero__figure,
+.hero__veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hero__plate img,
+.hero__figure img {
+  object-fit: cover;
+  object-position: 14% 0%;
+}
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+/* Même dessin que le voile du shader (app/scene/plates.ts) */
+.hero__veil {
+  background:
+    linear-gradient(180deg, rgb(10 14 20 / 0.62), transparent 16%),
+    linear-gradient(180deg, transparent 50%, rgb(10 14 20 / 0.9) 74%);
+}
+.hero__figure {
+  mask:
+    url("/depth/hero-figure.webp") 14% 0% / cover no-repeat,
+    linear-gradient(#000 78%, transparent 97%);
+  mask-composite: intersect;
+}
+.hero__figure::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg-deep);
+  opacity: 0;
+  transition: opacity 0.9s linear;
+}
+
+/* Ville éteinte, avant l'allumage */
+.allumage .hero__plate img { opacity: 0.16; }
+.hero__plate img { transition: opacity 0.9s linear; }
+.allumage .hero__figure::after { opacity: 0.72; }
+.allumage [data-fall] { visibility: hidden; }
+
+.hero__roof {
+  /* Largeur de l'image cadrée, puis abscisse de la main de la silhouette */
+  --plate-width: max(100cqw, 177.68cqh);
+  --hand: calc(0.3008 * var(--plate-width) + 0.14 * (100cqw - var(--plate-width)));
+  --roof-left: calc(var(--hand) - 3.1cqw);
+  --name-size: calc((100cqw - var(--roof-left) - var(--gutter)) / 4.73);
+  position: absolute;
+  top: clamp(7rem, min(46cqh, 100cqh - var(--name-size) * 0.74 - 18.5rem), 60cqh);
+  left: var(--roof-left);
+  right: var(--gutter);
+}
+
+.hero__name {
+  width: max-content;
+  font-size: var(--name-size);
+  font-weight: 700;
+  line-height: 0.74;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  color: var(--color-text-high);
+  /* Éclairé par le haut, comme tout ce qui est sous la pluie */
+  background: linear-gradient(
+    180deg,
+    rgb(230 230 230 / var(--ink)) 46%,
+    rgb(206 208 209 / var(--ink)) 72%,
+    rgb(169 173 178 / var(--ink))
+  );
+  transition: --ink 0.8s linear;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero__shelter {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.05fr);
+  column-gap: clamp(1.5rem, 3.4cqw, 4rem);
+  margin-top: clamp(1.75rem, 4.6cqh, 3.5rem);
+  /* Dégage la main de la silhouette, qui passe devant */
+  padding-left: 4.7cqw;
+}
+
+/* L'abri : l'ombre sous le nom, qui garde le texte lisible devant les fenêtres */
+.hero__shelter::before {
+  content: "";
+  position: absolute;
+  inset: -1.25rem calc(-1 * var(--gutter)) -4rem 0;
+  z-index: -1;
+  background: linear-gradient(180deg, transparent, rgb(10 14 20 / 0.74) 14%, rgb(10 14 20 / 0.8) 70%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%);
+}
+
+.hero__title {
+  font-family: var(--font-display);
+  font-size: var(--t-m);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  color: var(--color-text-high);
+}
+.hero__tagline {
+  max-width: 26em;
+  margin-top: 0.75rem;
+  font-size: clamp(1rem, 0.72rem + 0.5vw, 1.5rem);
+  line-height: 1.5;
+  color: var(--color-text-high);
+}
+.hero__facts {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  font-size: clamp(0.9375rem, 0.62rem + 0.36vw, 1.1875rem);
+  line-height: 1.5;
+  color: var(--color-text-mid);
+}
+.hero__stack {
+  text-wrap: balance;
+  font-size: 0.875em;
+  line-height: 1.6;
+}
+.hero__proofs {
+  display: grid;
+  gap: 0.25rem;
+}
+.hero__proofs .link {
+  padding-block: 0.15rem;
+  margin-right: 0.35em;
+  font-weight: 700;
+  color: var(--color-text-high);
+}
+.hero__proofs .link::after { bottom: 0; height: 1px; }
+
+.hero__actions {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.75rem;
+  width: 15rem;
+}
+
+/* ── La charge ── */
+.charge {
+  display: grid;
+  gap: 0.4rem;
+  min-height: 9.75rem;
+  width: 100%;
+}
+.charge__button {
+  position: relative;
+  justify-self: start;
+  min-height: 2.75rem;
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-text-high);
+  cursor: pointer;
+  transition: translate 0.1s linear, color 0.2s linear;
+}
+/* Le rail, puis la jauge qui se remplit avec la charge réelle */
+.charge__button::before,
+.charge__gauge {
+  content: "";
+  position: absolute;
+  inset: auto 0 0.2rem;
+  height: 2px;
+  background: rgb(232 168 56 / 0.4);
+}
+.charge__gauge {
+  background: var(--color-accent-1);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+@media (hover: hover) {
+  .charge__button:hover { color: var(--color-accent-1); }
+  .charge__button:hover::before { translate: 0 3px; scale: 1 1.5; animation: trait 0.45s var(--chute); }
+}
+.charge__button:focus-visible { color: var(--color-accent-1); }
+.charge__button:focus-visible::before { translate: 0 3px; scale: 1 1.5; animation: trait 0.45s var(--chute); }
+.charge__readout {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent-1);
+}
+.charge__ignition { font-size: 1.25rem; line-height: 1.1; font-weight: 400; }
+.charge__note {
+  /* Trois lignes réservées : le texte change sans pousser la page */
+  min-height: 4.5em;
+  text-wrap: balance;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--color-text-mid);
+}
+.charge__note > span { display: block; animation: note-tombe 0.5s var(--chute); }
+@keyframes note-tombe { from { clip-path: inset(0 0 100% 0); translate: 0 -0.75em; } to { clip-path: inset(0); } }
+.charge__proof {
+  max-width: 22em;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--color-text-mid);
+}
+/* Avant le démarrage du script, l'emplacement est réservé sans clignoter */
+.motion .charge[data-mode="static"] { visibility: hidden; }
+
+/* ── Petits ordinateurs et tablettes couchées : les preuves passent dessous ── */
+@media (max-width: 1199px) {
+  .hero__roof {
+    top: clamp(6rem, min(46cqh, 100cqh - var(--name-size) * 0.74 - 25rem), 60cqh);
+  }
+  .hero__shelter { grid-template-columns: minmax(0, 1fr) auto; row-gap: 1.25rem; }
+  .hero__actions { grid-area: 1 / 2 / span 2; }
+  .hero__facts { grid-column: 1; gap: 0.5rem; }
+}
+
+/* ── Travelling de sortie, écrans larges ── */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (prefers-reduced-motion: no-preference) {
+  .motion .hero { height: 170svh; }
+  .motion .hero__scene { position: sticky; top: 0; }
+  /* Le lieu suivant monte pendant que la caméra finit sa course : sans ce
+     recouvrement, on traverserait un écran de mur vide. */
+  .motion .hero + section {
+    margin-top: -70svh;
+    padding-top: 6svh;
+    /* La pluie s'enfonce dans le lieu suivant au lieu d'être coupée net */
+    mask-image: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.35) 4svh, rgb(0 0 0 / 0.8) 9svh, #000 14svh);
+  }
+}
+
+/* ── Téléphone et portrait : composition propre ──
+   L'homme et la ville en haut, le nom devant le manteau, sur deux lignes. */
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .hero__scene {
+    container-type: inline-size;
+    height: auto;
+    min-height: 100svh;
+    padding-bottom: 2.5rem;
+  }
+  .hero__plate { height: 58svh; bottom: auto; }
+  .hero__stage { height: 100svh; bottom: auto; }
+  .hero__plate img { object-position: 17% 0%; }
+  .hero__figure { display: none; }
+  .hero__veil {
+    height: 100svh;
+    background: linear-gradient(180deg, rgb(10 14 20 / 0.62), transparent 16%, transparent 27%, var(--color-bg-deep) 56%);
+  }
+  .hero__roof {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    /* Sur un petit écran, le nom remonte pour garder les actions visibles */
+    padding: clamp(7rem, min(40svh - 2rem, 100svh - 34rem), 24rem) 1.25rem 0;
+  }
+  .hero__name {
+    --name-size: min(29.4cqw, 19svh);
+    width: min-content;
+    white-space: normal;
+    line-height: 0.76;
+  }
+  .hero__shelter {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.25rem;
+    margin-top: 1.75rem;
+    padding-left: 0;
+  }
+  .hero__shelter::before { content: none; }
+  .hero__tagline { margin-top: 0.5rem; text-wrap: pretty; }
+  .hero__actions {
+    grid-area: auto;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: clamp(1rem, 6cqw, 1.5rem);
+    row-gap: 0.5rem;
+    width: 100%;
+  }
+  .hero__actions .button { padding-inline: clamp(1.1rem, 7cqw, 1.75rem); }
+  .charge:not([data-mode="failed"]) { display: contents; }
+  .charge[data-mode="failed"] { grid-column: 1 / -1; min-height: 0; }
+  .charge__readout { grid-column: 1 / -1; min-height: 1.4em; }
+  .charge__note { grid-column: 1 / -1; min-height: 3em; }
+  .hero__facts { grid-column: auto; gap: 0.75rem; padding-top: 3.5rem; font-size: 1rem; }
+  .hero__stack { font-size: 0.875rem; }
+}
+
+/* ── Téléphone couché : l'affiche de l'ordinateur, à la taille du pouce ── */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .hero__plate { height: 100svh; }
+  .hero__scene { min-height: 100svh; }
+  .hero__veil {
+    background:
+      linear-gradient(180deg, rgb(10 14 20 / 0.62), transparent 16%),
+      linear-gradient(90deg, transparent 30%, rgb(10 14 20 / 0.8) 52%);
+  }
+  .hero__roof { top: auto; left: auto; padding: 4.25rem 1.25rem 0 39%; }
+  .hero__name {
+    --name-size: calc((61cqw - 1.25rem) / 4.73);
+    width: max-content;
+    white-space: nowrap;
+  }
+  .hero__shelter { row-gap: 0.75rem; margin-top: 1rem; }
+  .hero__shelter::before { content: ""; inset: -0.5rem -1.25rem -1rem -2rem; }
+  .hero__title { font-size: 1.25rem; }
+  .hero__tagline { margin-top: 0.25rem; font-size: 0.9375rem; line-height: 1.4; }
+  .hero__actions .button { min-height: 2.75rem; }
+  .hero__facts { padding-top: 1.25rem; }
+}

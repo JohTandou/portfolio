@@ -87,7 +87,7 @@ export function InterestFeedSection() {
             viewport={{ once: true, margin: "-50px" }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           >
-            FLUX D'INTÉRÊTS
+            FLUX D&apos;INTÉRÊTS
           </motion.h2>
           <motion.p
             className="font-mono text-sm"

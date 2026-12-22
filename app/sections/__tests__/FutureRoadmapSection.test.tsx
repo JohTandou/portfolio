@@ -5,13 +5,13 @@ import { FutureRoadmapSection } from '../FutureRoadmapSection';
 import { act } from 'react';
 
 // ── Mocks ─────────────────────────────────────────────────────────
-vi.mock('../components/BackgroundSection', () => ({
+vi.mock('../../components/BackgroundSection', () => ({
   BackgroundSection: ({ children, id }: any) => (
     <section id={id}>{children}</section>
   ),
 }));
 
-vi.mock('../providers/ReducedMotionProvider', () => ({
+vi.mock('../../providers/ReducedMotionProvider', () => ({
   useReducedMotion: () => ({ isReducedMotion: true, toggleReducedMotion: () => {} }),
 }));
 

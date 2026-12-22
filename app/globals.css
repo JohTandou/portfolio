@@ -14,7 +14,7 @@
 
   /* Familles typographiques */
   --font-display: var(--font-rajdhani), sans-serif;
-  --font-body: 'Satoshi', sans-serif;
+  --font-body: var(--font-satoshi), sans-serif;
   --font-mono: var(--font-jetbrains-mono), monospace;
   --font-terminal: var(--font-vt323), monospace;
 }
@@ -349,7 +349,7 @@ body {
 }
 .hover-premium:hover {
   transform: scale(1.03);
-  box-shadow: 0 0 30px rgba(0, 240, 255, 0.15);
+  box-shadow: 0 0 30px rgba(62, 207, 178, 0.15);
   filter: brightness(1.1);
 }
 .hover-premium:active {
@@ -381,8 +381,8 @@ body {
 
 /* Styles de focus visibles pour l'accessibilité clavier */
 *:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--color-bg-deep), 0 0 0 4px var(--color-accent-1);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
 }
 
 /* Réduction du motion pour les animations de focus */

@@ -1,0 +1,140 @@
+/* ============================================================
+   Système de la refonte « Au sec ».
+   Verbe : tomber, puis tenir. Teal = agir. Ambre = mesurer.
+   Voir DESIGN.md, sections 3 et 6.
+   ============================================================ */
+
+:root {
+  /* Espace */
+  --gutter: clamp(1.25rem, 3.2vw, 3.5rem);
+
+  /* Échelle typographique */
+  --t-xl: clamp(2.75rem, 1.2rem + 5.6vw, 7rem);
+  --t-l: clamp(1.75rem, 1.2rem + 2.2vw, 3.25rem);
+  --t-m: clamp(1.375rem, 1.15rem + 0.75vw, 1.875rem);
+  --t-corps: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+  --t-s: 0.875rem;
+
+  /* Mouvement. --chute reste synchrone avec app/engine/easing.ts */
+  --chute: cubic-bezier(0.55, 0, 0.1, 1);
+  --reponse: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --z-nav: 50;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+/* Une section reçoit le focus à l'arrivée d'un trajet, sans être un contrôle */
+section[tabindex="-1"]:focus-visible,
+#main-content:focus-visible {
+  outline: none;
+}
+
+html.lenis-stopped,
+html:has(dialog[open]) {
+  overflow: clip;
+}
+
+/* ── Bouton : une nappe descend du bord haut, puis s'écoule par le bas ── */
+.button {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0 1.75rem;
+  background: linear-gradient(180deg, #3ecfb2 0%, #3ecfb2 62%, #2aa88f 100%);
+  color: var(--color-bg-deep);
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transition: translate 0.1s linear;
+}
+.button--small {
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  font-size: 1.0625rem;
+}
+.button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-text-high);
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0.4s var(--chute);
+}
+.button:active,
+.charge__button:active {
+  translate: 0 2px;
+}
+
+/* ── Lien : le trait part du haut du mot, tombe, et tient sous la ligne ── */
+.link {
+  position: relative;
+  display: inline-block;
+}
+.link::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -0.15em;
+  height: 2px;
+  background: currentColor;
+}
+
+@keyframes nappe {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes trait {
+  from { translate: 0 -1.35em; opacity: 0; }
+  30% { opacity: 1; }
+}
+
+@media (hover: hover) {
+  .button:hover::before {
+    clip-path: inset(0);
+    animation: nappe 0.45s var(--chute);
+  }
+  .link:hover::after,
+  :is(a, button):hover > .link::after {
+    translate: 0 3px;
+    scale: 1 1.5;
+    animation: trait 0.45s var(--chute);
+  }
+  .link:hover,
+  :is(a, button):hover > .link {
+    color: var(--color-primary);
+  }
+}
+.button:focus-visible::before {
+  clip-path: inset(0);
+  animation: nappe 0.45s var(--chute);
+}
+.link:focus-visible::after,
+:is(a, button):focus-visible > .link::after {
+  translate: 0 3px;
+  scale: 1 1.5;
+  animation: trait 0.45s var(--chute);
+}
+
+.skip-link {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.75rem 1.25rem;
+  background: var(--color-primary);
+  color: var(--color-bg-deep);
+  font-weight: 700;
+  translate: 0 -200%;
+}
+.skip-link:focus {
+  translate: 0 0;
+}

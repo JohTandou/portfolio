@@ -1,219 +1,145 @@
-import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createRoot } from 'react-dom/client';
-import { HeroSection } from '../HeroSection';
-import { act } from 'react';
+import React, { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Mock Framer Motion
-vi.mock('framer-motion', () => ({
-  motion: {
-    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-    h1: ({ children, ...props }: any) => <h1 {...props}>{children}</h1>,
-    h2: ({ children, ...props }: any) => <h2 {...props}>{children}</h2>,
-    p: ({ children, ...props }: any) => <p {...props}>{children}</p>,
-  },
+/* La scène WebGL a ses propres tests ; ici, on vérifie le HTML livré. */
+const { mockCreateStage, mockTravelTo } = vi.hoisted(() => ({
+  mockCreateStage: vi.fn(),
+  mockTravelTo: vi.fn(),
+}));
+vi.mock("../../scene/stage", () => ({ createStage: mockCreateStage }));
+vi.mock("../../engine/clock", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../engine/clock")>()),
+  travelTo: mockTravelTo,
+}));
+vi.mock("next/image", () => ({
+  // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+  default: ({ fill, priority, quality, ...props }: Record<string, unknown>) => <img {...props} />,
 }));
 
-// Mock BackgroundSection
-vi.mock('@/components/BackgroundSection', () => ({
-  BackgroundSection: ({ children, id, ..._rest }: any) => (
-    <section id={id}>{children}</section>
-  ),
-}));
+import { HeroSection } from "../HeroSection";
 
-describe('HeroSection', () => {
-  beforeEach(() => {
-    document.body.innerHTML = '';
+let container: HTMLElement;
+let root: Root;
+
+async function renderHero() {
+  await act(async () => {
+    root.render(<HeroSection />);
+  });
+  /* L'import différé de la scène se résout après le rendu */
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
+}
+
+beforeEach(() => {
+  mockCreateStage.mockReset().mockResolvedValue({ destroy: vi.fn() });
+  mockTravelTo.mockReset();
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  document.body.innerHTML = "";
+});
+
+describe("HeroSection — contenu", () => {
+  it("affiche le nom complet dans l'unique H1, sans copie décorative dedans", async () => {
+    await renderHero();
+    const titles = container.querySelectorAll("h1");
+    expect(titles).toHaveLength(1);
+    expect(titles[0].textContent).toBe("JOH TANDOU");
+    expect(titles[0].className).toContain("font-display");
   });
 
-  /* ── Rendu par défaut ─────────────────────────────────────────── */
-
-  it("n'affiche aucun badge dans le hero", () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HeroSection />);
-    });
-
-    // Le hero ne rend aucun badge vitré : le bloc .glass-badge est absent.
-    const badge = container.querySelector('.glass-badge');
-    expect(badge).toBeNull();
+  it("affiche l'intitulé métier en H2", async () => {
+    await renderHero();
+    expect(container.querySelector("h2")?.textContent).toBe("Software Engineer, Java & Full-Stack");
   });
 
-  it("affiche le nom complet en H1 comme titre principal", () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HeroSection />);
-    });
-
-    const h1 = container.querySelector('h1');
-    expect(h1).toBeTruthy();
-    expect(h1?.textContent).toBe('JOH TANDOU');
-    expect(h1?.className).toContain('font-display');
-  });
-
-  it("affiche l'intitulé métier complet en H2", () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HeroSection />);
-    });
-
-    const h2 = container.querySelector('h2');
-    expect(h2).toBeTruthy();
-    expect(h2?.textContent).toBe('Software Engineer — Java & Full-Stack');
-  });
-
-  it("affiche le sous-titre exact tel que défini dans la copie centralisée", () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HeroSection />);
-    });
-
-    const paragraphs = container.querySelectorAll('p');
-    const subtitle = Array.from(paragraphs).find(
-      (p) => p.textContent?.includes("3 ans d’expérience")
+  it("affiche le sous-titre et la pile exacts de la copie centralisée", async () => {
+    await renderHero();
+    const texts = Array.from(container.querySelectorAll("p"), (p) => p.textContent);
+    expect(texts).toContain(
+      "3 ans d’expérience (dont 2 ans 7 mois en CDI) sur des applications métier, des interfaces web et des produits mis en production.",
     );
-    expect(subtitle).toBeTruthy();
-    expect(subtitle?.textContent).toBe(
-      "3 ans d’expérience (dont 2 ans 7 mois en CDI) sur des applications métier, des interfaces web et des produits mis en production."
-    );
+    const stack = Array.from(container.querySelectorAll("p.font-mono"), (p) => p.textContent?.replaceAll("\u00a0", " "));
+    expect(stack).toContain("Java/Swing · Angular · React/Next.js · Python/FastAPI · SQL");
   });
 
-  it("affiche la stack technique exacte dans une police mono", () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HeroSection />);
-    });
-
-    const paragraphs = container.querySelectorAll('p');
-    const stack = Array.from(paragraphs).find(
-      (p) =>
-        p.textContent?.includes('Java/Swing') &&
-        p.className.includes('font-mono')
+  it("affiche l'accroche publique, sans vocabulaire banni", async () => {
+    await renderHero();
+    const tagline = container.querySelector(".hero__tagline")?.textContent;
+    expect(tagline).toBe(
+      "Du desktop Java/Swing au SaaS full-stack\u00a0: je construis des applications qui résistent au réel.",
     );
-    expect(stack).toBeTruthy();
-    expect(stack?.textContent).toBe(
-      'Java/Swing \u00b7 Angular \u00b7 React/Next.js \u00b7 Python/FastAPI \u00b7 SQL'
-    );
+    expect(container.textContent).not.toMatch(/opérationnel|DISPONIBLE/);
   });
 
-  it("affiche l'accroche publique exacte (sans 'opérationnel', sans 'DISPONIBLE')", () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HeroSection />);
-    });
-
-    const paragraphs = container.querySelectorAll('p');
-    const tagline = Array.from(paragraphs).find(
-      (p) => p.textContent?.includes('Du desktop')
-    );
-    expect(tagline).toBeTruthy();
-    expect(tagline?.textContent).toBe(
-      'Du desktop Java/Swing au SaaS full-stack : je construis des applications qui résistent au réel.'
-    );
-    // Ne doit pas contenir "opérationnel" (mot banni du copy public)
-    expect(tagline?.textContent).not.toContain('opérationnel');
-    // Ne doit pas contenir "DISPONIBLE"
-    expect(tagline?.textContent).not.toContain('DISPONIBLE');
+  it("affiche les preuves Talan et TopSeeker, reliées à leurs sections", async () => {
+    await renderHero();
+    const proofs = Array.from(container.querySelectorAll(".hero__proofs li"));
+    expect(proofs.find((p) => p.textContent?.includes("Talan"))?.querySelector("a")?.getAttribute("href")).toBe("#experience");
+    expect(proofs.find((p) => p.textContent?.includes("TopSeeker"))?.querySelector("a")?.getAttribute("href")).toBe("#missions");
   });
 
-  it("affiche les preuves sociales (TALAN et TOPSEEKER)", () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HeroSection />);
-    });
-
-    const glassCards = container.querySelectorAll('.glass-card');
-    expect(glassCards.length).toBeGreaterThanOrEqual(2);
-
-    const cardTexts = Array.from(glassCards).map(card => card.textContent);
-    expect(cardTexts.some(t => t?.includes('TALAN'))).toBe(true);
-    expect(cardTexts.some(t => t?.includes('TOPSEEKER'))).toBe(true);
-  });
-
-  it("affiche un CTA accessible avec aria-label et le texte d'action", () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HeroSection />);
-    });
-
-    const button = container.querySelector('button');
-    expect(button).toBeTruthy();
-    expect(button?.textContent).toContain('Me contacter');
-    expect(button?.getAttribute('aria-label')).toBe(
-      "Défiler jusqu'à la section contact"
-    );
-  });
-
-  it("déclenche le scroll vers #contact au clic sur le CTA", () => {
-    const contactSection = document.createElement('section');
-    contactSection.id = 'contact';
-    contactSection.scrollIntoView = vi.fn();
-    document.body.appendChild(contactSection);
-
-    const scrollSpy = vi.spyOn(contactSection, 'scrollIntoView');
-
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HeroSection />);
-    });
-
-    const button = container.querySelector('button');
-    expect(button).toBeTruthy();
-
-    act(() => {
-      button!.click();
-    });
-
-    expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth' });
-
-    scrollSpy.mockRestore();
-  });
-
-  /* ── Régression : garde navigation fixe ────────────────────────── */
-
-  it("injecte un spacer de garde navigation (h-8) pour compenser la nav fixe", () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HeroSection />);
-    });
-
-    // Le spacer doit être présent avec le data-testid dédié
+  it("place la garde de navigation avant le H1", async () => {
+    await renderHero();
     const spacer = container.querySelector('[data-testid="hero-nav-spacer"]');
-    expect(spacer).toBeTruthy();
-    expect(spacer?.className).toContain('h-8');
+    const h1 = container.querySelector("h1")!;
+    expect(spacer?.className).toContain("h-8");
+    expect(spacer!.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("HeroSection — contact", () => {
+  it("propose un vrai lien vers le contact, utilisable sans script", async () => {
+    await renderHero();
+    const link = container.querySelector<HTMLAnchorElement>('a.button[href="#contact"]');
+    expect(link?.textContent).toBe("Contacter Joh");
   });
 
-  it("le spacer est présent et le contenu H1 est bien rendu après la garde", () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<HeroSection />);
-    });
+  it("conduit au contact au clic", async () => {
+    const contact = document.createElement("section");
+    contact.id = "contact";
+    document.body.appendChild(contact);
+    await renderHero();
+    act(() => container.querySelector<HTMLAnchorElement>('a.button[href="#contact"]')!.click());
+    expect(mockTravelTo).toHaveBeenCalledWith("contact");
+  });
+});
 
-    // Le spacer précède le H1 dans le DOM
-    const spacer = container.querySelector('[data-testid="hero-nav-spacer"]');
-    const h1 = container.querySelector('h1');
-    expect(spacer).toBeTruthy();
-    expect(h1).toBeTruthy();
+describe("HeroSection — charge", () => {
+  it("propose de monter puis de baisser la charge quand la scène est prête", async () => {
+    await renderHero();
+    const button = container.querySelector<HTMLButtonElement>(".charge__button")!;
+    expect(button.textContent).toBe("Monter la charge");
+    expect(container.querySelector(".charge__note")?.textContent).toContain("reste au sec");
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    act(() => button.click());
+    expect(button.textContent).toBe("Revenir au calme");
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    /* Le spectacle se conclut sur un fait vérifiable du CV */
+    expect(container.querySelector(".charge__note")?.textContent).toContain("Hardis");
+  });
 
-    // Vérifie l'ordre : spacer avant h1 dans le flux du document
-    const children = Array.from(container.querySelector('section')?.children ?? []);
-    const spacerIndex = children.indexOf(spacer!);
-    const h1Index = children.findIndex(
-      (el) => el.tagName === 'H1' || el.querySelector('h1')
-    );
-    expect(spacerIndex).toBeGreaterThanOrEqual(0);
-    // Le H1 (enfant d'un motion.div wrappé en div) apparaît après le spacer
-    expect(spacerIndex).toBeLessThan(h1Index >= 0 ? h1Index : children.length);
+  it("remplace le bouton par le fait qu'il illustre si WebGL2 manque", async () => {
+    mockCreateStage.mockResolvedValue(null);
+    await renderHero();
+    expect(container.querySelector(".charge__button")).toBeNull();
+    expect(container.querySelector(".charge__proof")?.textContent).toContain("Hardis");
+  });
+
+  it("n'initialise aucune scène en mouvement réduit", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((media: string) => ({
+      matches: media.includes("reduce"), media, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+    await renderHero();
+    expect(mockCreateStage).not.toHaveBeenCalled();
+    expect(container.querySelector(".charge__proof")).not.toBeNull();
+    window.matchMedia = original;
   });
 });

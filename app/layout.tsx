@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { Rajdhani, JetBrains_Mono, VT323 } from "next/font/google";
 import "./globals.css";
+import "./styles/system.css";
+import "./styles/nav.css";
+import "./styles/hero.css";
 
+import { satoshi } from "./fonts";
 import { ReducedMotionProvider } from "./providers/ReducedMotionProvider";
 import { LenisProvider } from "./providers/LenisProvider";
 import { Navigation } from "./components/Navigation";
@@ -80,6 +84,14 @@ export const metadata: Metadata = {
   }
 };
 
+const FIRST_PAINT_SCRIPT = `(function(d){
+if("scrollRestoration" in history)history.scrollRestoration="manual";
+if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+d.classList.add("motion");
+try{if(localStorage.getItem("visited")!=="true"&&!location.hash&&location.pathname==="/"){
+d.classList.add("allumage");setTimeout(function(){d.classList.remove("allumage")},6000)}}catch(e){}
+})(document.documentElement)`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -88,25 +100,19 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
-      className={`${rajdhani.variable} ${jetbrainsMono.variable} ${vt323.variable}`}
+      /* Le script d'en-tête ajoute des classes avant l'hydratation */
+      suppressHydrationWarning
+      className={`${rajdhani.variable} ${satoshi.variable} ${jetbrainsMono.variable} ${vt323.variable}`}
     >
       <head>
-        {/* Préchargement de la vidéo hero pour un seeking instantané
-            sur toute la durée — le navigateur la télécharge en priorité */}
-        <link
-          rel="preload"
-          as="video"
-          href="/assets/videos/hero-video.mp4"
-          type="video/mp4"
-        />
+        {/* Avant le premier rendu : autorise le mouvement et, à la première
+            visite, éteint la ville. Si le reste du script n'arrive jamais,
+            le minuteur rend la page lisible. */}
+        <script dangerouslySetInnerHTML={{ __html: FIRST_PAINT_SCRIPT }} />
         <link rel="icon" href="/favicon.png" type="image/png" />
         {/* fallback SVG conservé dans public/icon.svg */}
 
         <link rel="stylesheet" href="/styles/glass-compat.v1.css" />
-        <link
-          rel="stylesheet"
-          href="https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,700,900&display=swap"
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -121,7 +127,7 @@ export default function RootLayout({
       <body className="relative min-h-screen">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-[var(--color-accent-1)] focus:text-[var(--color-bg-deep)] focus:font-bold focus:rounded focus:outline-none"
+          className="skip-link"
         >
           Aller au contenu principal
         </a>

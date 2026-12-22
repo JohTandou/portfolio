@@ -8,7 +8,7 @@ import { test, expect } from "@playwright/test";
 /* ── Helpers ─────────────────────────────────────────────────────── */
 
 /** Injecte localStorage visited=true avant toute navigation pour
- *  éviter la BootSequence (le check est fait au montage du composant). */
+ *  éviter l'allumage (le script d'en-tête lit cette clé avant le premier rendu). */
 function skipBootScript(): string {
   return `localStorage.setItem("visited", "true");`;
 }
@@ -80,7 +80,7 @@ test.describe("Atmosphère — Pluie", () => {
   test.describe("Section #roadmap", () => {
     test.beforeEach(async ({ page }) => {
       await waitForSection(page, "roadmap");
-      /* LenisProvider réinitialise le scroll à 0 après navigation ;
+      /* L'arrivée sur l'ancre peut précéder le montage du canvas ;
          scrollIntoViewIfNeeded() force #roadmap dans le viewport
          pour qu'IntersectionObserver active le RainOverlay. */
       await page.locator("#roadmap").scrollIntoViewIfNeeded();
@@ -162,24 +162,12 @@ test.describe("Atmosphère — Pluie", () => {
       /* Attendre que les deux sections soient dans le DOM */
       await page.locator("#identity").waitFor({ state: "attached", timeout: 10000 });
       await page.locator("#roadmap").waitFor({ state: "attached", timeout: 10000 });
-      await page.waitForTimeout(1000);
 
-      /* Vérifier que #identity a un canvas de pluie visible */
+      /* #identity n'est plus dans l'écran au chargement : on y va d'abord,
+         sinon « masqué hors écran » serait vrai sans rien prouver */
       const identityRain = page.locator('#identity canvas[data-section-id="identity"]');
-      const hasRain = await identityRain.count();
-      if (hasRain === 0) {
-        test.skip(true, "Canvas de pluie non monté sur #identity");
-        return;
-      }
-
-      /* Si le canvas est déjà hidden (page très courte), on skip */
-      const isHidden = await identityRain.evaluate((el) =>
-        el.className.includes("hidden")
-      );
-      if (isHidden) {
-        test.skip(true, "#identity n'est pas visible au chargement initial");
-        return;
-      }
+      await page.locator("#identity").scrollIntoViewIfNeeded();
+      await expect(identityRain).not.toHaveClass(/hidden/, { timeout: 5000 });
 
       /* Scroller jusqu'à #roadmap pour sortir #identity du viewport */
       await page.locator("#roadmap").scrollIntoViewIfNeeded();

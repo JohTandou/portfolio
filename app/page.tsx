@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { BootSequence } from "./sections/BootSequence";
 import { HeroSection } from "./sections/HeroSection";
 import { IdentitySection } from "./sections/IdentitySection";
 import { ExperienceLogSection } from "./sections/ExperienceLogSection";
@@ -19,17 +18,17 @@ const ContactTerminalSection = dynamic(
   { ssr: false }
 );
 
-/* Page d'accueil — assemblage des sections */
+/* Page d'accueil. Même ordre que app/lib/places.ts : les missions suivent
+   l'expérience, et les murs sombres des images alternent d'un lieu à l'autre. */
 export default function HomePage() {
   return (
     <>
-      <BootSequence />
       <HeroSection />
       <IdentitySection />
       <ExperienceLogSection />
-      <TechArsenalSection />
-      <HumanProtocolsSection />
       <MissionsArchiveSection />
+      <HumanProtocolsSection />
+      <TechArsenalSection />
       <LanguageModulesSection />
       <InterestFeedSection />
       <FutureRoadmapSection />

@@ -116,7 +116,7 @@ export function HumanProtocolsSection() {
           className="flex flex-col"
           variants={containerVariants}
           initial="hidden"
-          animate={isInView && !isReducedMotion ? "visible" : "hidden"}
+          animate={isInView || isReducedMotion ? "visible" : "hidden"}
         >
           {PROTOCOLS.map((protocol) => (
             <div

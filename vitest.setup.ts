@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { afterAll, vi } from 'vitest';
 import React from 'react';
 
 // Make React globally available for tests
@@ -8,7 +8,9 @@ import React from 'react';
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   configurable: true,
-  value: vi.fn().mockImplementation((query: string) => ({
+  /* Implémentation passée à vi.fn() : restoreAllMocks() la conserve, alors
+     qu'un mockImplementation() serait effacé et rendrait undefined. */
+  value: vi.fn((query: string) => ({
     matches: false,
     media: query,
     onchange: null,
@@ -97,10 +99,26 @@ Element.prototype.getBoundingClientRect = vi.fn(() => ({
 }));
 
 // Mock requestAnimationFrame / cancelAnimationFrame for jsdom
+const pendingFrames = new Map<number, ReturnType<typeof setTimeout>>();
+let lastFrameId = 0;
 window.requestAnimationFrame = vi.fn((cb: FrameRequestCallback) => {
-  const id = Math.floor(Math.random() * 100000);
-  setTimeout(() => cb(performance.now()), 0);
+  lastFrameId += 1;
+  const id = lastFrameId;
+  pendingFrames.set(id, setTimeout(() => {
+    pendingFrames.delete(id);
+    cb(performance.now());
+  }, 0));
   return id;
 }) as unknown as typeof window.requestAnimationFrame;
 
-window.cancelAnimationFrame = vi.fn() as unknown as typeof window.cancelAnimationFrame;
+window.cancelAnimationFrame = vi.fn((id: number) => {
+  clearTimeout(pendingFrames.get(id));
+  pendingFrames.delete(id);
+}) as unknown as typeof window.cancelAnimationFrame;
+
+/* La boucle de GSAP se relance à chaque image : sans cet arrêt, elle tourne
+   encore quand jsdom est démonté. */
+afterAll(() => {
+  pendingFrames.forEach((timer) => clearTimeout(timer));
+  pendingFrames.clear();
+});

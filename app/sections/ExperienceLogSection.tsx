@@ -111,11 +111,14 @@ export function ExperienceLogSection() {
           {/* Carrousel horizontal scrollable */}
           <div
             ref={containerRef}
+            tabIndex={0}
+            role="region"
+            aria-label="Carrousel d’expériences"
             className="scrollbar-hide flex items-start gap-6 overflow-x-auto scroll-smooth"
             style={{
               scrollSnapType: "x mandatory",
-              paddingLeft: isMobile ? "7.5vw" : `calc(50vw - ${DESKTOP_CARD_WIDTH / 2}px)`,
-              paddingRight: isMobile ? "7.5vw" : `calc(50vw - ${DESKTOP_CARD_WIDTH / 2}px)`,
+              paddingLeft: isMobile ? "7.5vw" : `calc(50% - ${DESKTOP_CARD_WIDTH / 2}px)`,
+              paddingRight: isMobile ? "7.5vw" : `calc(50% - ${DESKTOP_CARD_WIDTH / 2}px)`,
               WebkitOverflowScrolling: "touch",
             }}
           >

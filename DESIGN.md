@@ -1,6 +1,6 @@
 # DESIGN.md : refonte du portfolio de Joh Tandou
 
-Statut : lot 0, en attente d'accord. Aucun fichier du site n'a encore été modifié.
+Statut : lot 1 livré (moteur, allumage, hero, navigation, plan). Lots 2 à 5 à venir.
 
 ## 1. Brief
 
@@ -21,23 +21,24 @@ Constat fait sur les fichiers, qui structure toute la refonte :
 2. **Elles racontent dehors, dedans, dehors.** Toit sous la pluie (hero), six intérieurs où la pluie reste derrière la vitre, puis rue, passerelle et toit de nouveau sous la pluie.
 3. **La même silhouette ouvre et ferme.** Hero et goals ont presque le même cadrage.
 
-### État de départ (build de production, `shoot.mjs` et `audit.mjs`)
+### Mesures (build de production, `shoot.mjs` et `audit.mjs`)
 
-| Mesure | Avant | Cible |
-|---|---|---|
-| LCP mobile bridé | 1 808 ms | < 2 500 ms |
-| CLS mobile | 0,037 | < 0,05 |
-| Premier écran stable, mobile | 10,7 s | < 4 s hors pluie ambiante |
-| Vidéo préchargée sans être affichée | 7,8 Mo | 0 |
-| JS (gzip) | 213 Ko | ≤ 230 Ko, dont WebGL différé |
-| Violations axe sérieuses | 1 (carrousel inaccessible au clavier) | 0 |
-| Nœuds de contraste à vérifier | 185 | tous vérifiés |
-| Textes cachés en mouvement réduit | 14 | 0 |
-| Cibles tactiles trop petites | 7, dont des points de 8 px | 0 |
-| Tests unitaires | 316 / 316 | au vert |
-| E2E chromium (ordinateur + mobile) | 32 / 32 | au vert |
-| E2E webkit | non mesuré, navigateur absent | au vert |
-| Lint | non configuré : `next lint` pose une question interactive | configuré et au vert |
+| Mesure | Avant | Cible | Lot 1 |
+|---|---|---|---|
+| LCP mobile bridé | 1 808 ms | < 2 500 ms | 1 936 ms |
+| CLS mobile | 0,037 | < 0,05 | 0,006 |
+| Premier écran stable, mobile | 10,7 s | < 4 s hors pluie ambiante | non mesurable : la pluie ne s'arrête jamais. Allumage plafonné à 2,6 s, testé |
+| Vidéo préchargée sans être affichée | 7,8 Mo | 0 | 0 |
+| JS (gzip) | 213 Ko | ≤ 230 Ko, dont WebGL différé | **267 Ko** : framer-motion cohabite avec GSAP jusqu'au lot 5 |
+| Violations axe sérieuses | 1 (carrousel inaccessible au clavier) | 0 | 0 |
+| Nœuds de contraste à vérifier | 185 | tous vérifiés | 361, texte sur image, lus sur captures pour le hero et la navigation |
+| Textes cachés en mouvement réduit | 14 | 0 | 0 |
+| Cibles tactiles trop petites | 7, dont des points de 8 px | 0 | carrousels et liens de missions, refaits au lot 2 |
+| Tests unitaires | 316 / 316 | au vert | 332 / 332 |
+| E2E chromium (ordinateur + mobile) | 32 / 32 | au vert | 54 / 54 |
+| Critique externe | non notée | ≥ 8 partout | **7,7** à la 3e et dernière passe (7,0 puis 6,7 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées |
+| E2E webkit | non mesuré, navigateur absent | au vert | non mesuré, navigateur absent |
+| Lint | non configuré : `next lint` pose une question interactive | configuré et au vert | 0 erreur, 3 avertissements |
 
 Seule erreur console : le script Vercel Analytics, absent hors Vercel. À isoler en local, pas à masquer.
 
@@ -68,7 +69,7 @@ Seule erreur console : le script Vercel Analytics, absent hors Vercel. À isoler
 ```
 Idée :        Il pleut sur toute la ville, et ce que Joh construit reste au sec.
 Métaphore :   L'abri. La pluie, c'est le réel : charge, cas limites, utilisateurs.
-Signature :   « Monter la charge ». Une vraie pluie simulée percute les lettres du nom.
+Signature :   « Monter la charge ». Une vraie pluie simulée percute les lettres du nom, puis un éclair la fige en plein vol : on se déplace entre les gouttes.
               Le visiteur la fait passer de 7 000 à 120 000 gouttes. Le nom tient,
               le texte dessous reste lisible, le compteur affiche les chiffres mesurés.
 Émotion :     Du calme au milieu d'un déluge.
@@ -198,6 +199,7 @@ Légende : `▓` mur sombre, `░` image, `│` arête.
 - Le nom du lieu et sa position sont toujours lisibles. Contact toujours visible, en teal.
 - **« Plan » ouvre la bande entière** : les 10 images bout à bout, sans couture. On clique sur un lieu, la caméra y va. C'est le menu et la preuve du travelling.
 - Mobile : nom et son en haut ; lieu, Plan et Contacter en barre basse, sous le pouce. Le plan devient une liste verticale de bandeaux.
+- Les dix graduations sont des liens sur ordinateur. Sur téléphone elles informent seulement : trop fines pour le doigt.
 - Clavier : focus piégé, Échap ferme, focus rendu au bouton.
 
 ### 1. Hero
@@ -216,6 +218,16 @@ Légende : `▓` mur sombre, `░` image, `│` arête.
 ```
 
 Contenu conservé : intitulé, phrase d'expérience, pile, accroche, preuves Talan (SNCF et R&D) et TopSeeker, contact. Mobile : homme et ville sur 58 % de la hauteur, nom sur deux lignes **devant** le manteau, texte dessous, bouton de charge au pouce.
+
+**Écarts constatés à la fabrication (lot 1).**
+
+- Le nom était un aplat gris et la charge « plus de pluie » : jugé trop sage. Le nom est devenu un miroir (`app/scene/name.ts`, le `<h1>` reste le vrai texte dessous) et la charge se termine par la pluie figée. Deux rendus rejetés en route : un métal à biseau épais, trop « effet de texte », et des gouttes rondes de taille unique, qui faisaient des bulles.
+- Le hero mesure 170svh sur grand écran et le lieu suivant remonte de 70svh : sans ce recouvrement, le travelling traversait un écran de mur vide. Les textes ont quitté la scène avant qu'il n'arrive.
+- L'eau s'écoule du bout du nom, même au repos : l'idée d'abri se lit sans cliquer.
+- Pendant le hero, la barre ne répète ni le nom ni le bouton plein. Le logo et le bouton plein arrivent quand le grand nom s'en va.
+- Téléphone couché : composition propre, silhouette à gauche, nom et accroche à droite, une seule barre.
+- La silhouette reste solidaire de la ville, puisqu'elle y est peinte. Lui donner sa propre vitesse la dédoublait.
+- Sous 1 200 px, les preuves passent sous l'accroche et l'abri s'assombrit derrière le texte.
 
 ### 2. Identité
 
@@ -356,7 +368,8 @@ Image du hero, ville éteinte. « Secteur non trouvé. Le courant est coupé ici
 | Allumage | 2,2 s, plafond 2,6 s | Le nom est déjà là, en HTML, sur la ville éteinte. Les fenêtres s'allument, des plus vives aux plus sombres, au rythme du vrai chargement |
 | Passage au hero | dans les 2,2 s | La première goutte frappe le T. Le compteur d'allumage **devient** le compteur de gouttes. Clic, touche ou défilement passent tout. Une seule fois (`visited` conservé) |
 | Repos | continu | Pluie calme, néons qui respirent à ±4 %, reflets lents. En pause hors écran et onglet masqué |
-| Monter la charge | 3 s | 7 000 à 120 000 gouttes. Second clic : retour au calme |
+| Monter la charge | 3 s, puis arrêt | 7 000 à 120 000 gouttes. Au sommet, un seul éclair, la pluie s'arrête en plein vol et la mise au point passe de la ville aux gouttes. Le regard s'y déplace, le curseur les écarte. Second clic, « Relâcher la pluie » : tout retombe d'un coup |
+| Le nom | continu | Miroir découpé en lettres : il renvoie la ville inversée, l'eau y ruisselle. Curseur, phares lointains et éclair l'éclairent |
 | Raccord par le mur | 80 % d'écran | Caméra latérale : le mur traverse, le texte suivant est déjà posé dessus |
 | Raccord par la vitre | 80 % d'écran | Un montant passe, les gouttes de la vitre réfractent le lieu suivant |
 | Entrée à l'abri | raccord 1 vers 2 | La pluie cesse de tomber et coule sur la vitre |
@@ -371,16 +384,19 @@ app/engine/
   journey.ts    pilote : lieu (0 à 9), exposition, charge, anneaux
   easing.ts     chute, réponse
 app/scene/      chargé en différé, après le premier rendu du hero
-  stage.ts      canvas OGL unique, sous le contenu ; densité 2 / 1,5
+  stage.ts      canvas OGL unique, logé dans le lieu affiché ; densité 2 / 1,5
   plates.ts     deux images à la fois, relief, sol, néons, allumage
-  rain.ts       gouttes instanciées, collision avec les textes
-  glass.ts      gouttes et réfraction sur vitre
+  rain.ts       gouttes, collision avec les textes, arrêt en plein vol
+  name.ts       le nom en miroir de la ville ; nameField.ts prépare ses arêtes
+  pace.ts       palier adaptatif
+  glass.ts      gouttes et réfraction sur vitre (lot 2)
   obstacles.ts  carte des impacts tirée des textes réels, refaite au redimensionnement
 public/depth/   masques dérivés, dans de nouveaux fichiers
 ```
 
 - Les gouttes sont calculées dans le shader de sommets ; le CPU n'écrit que des uniforms.
-- **Palier adaptatif.** Plus de 20 ms par image pendant 30 images : la charge baisse, et le compteur affiche la valeur réelle.
+- **Palier adaptatif** (`pace.ts`). Au-delà de 20 ms par image pendant 0,7 s, on baisse la densité, puis les gouttes. Avant d'effacer la scène, on tente encore la qualité plancher. Un sacrifice inutile est rendu : un appareil bridé à 30 images par seconde garde toute sa qualité. Le compteur affiche le nombre réel de gouttes ; la cadence ne s'affiche qu'à partir de 50 images par seconde.
+- Les gouttes sont dessinées en un seul tracé, sans instances : sans carte graphique, on passe d'environ 10 à 60 images par seconde.
 - Images de la scène : variantes `/_next/image`, même origine, donc CSP inchangée.
 - Chaque section garde son `<img>`. Secours sans WebGL, économie de données ou contexte perdu : cette image, cadrée et voilée.
 - framer-motion sort lot par lot, et du `package.json` au lot 5. `three`, `fiber`, `drei` partent au lot 1.
@@ -404,10 +420,11 @@ Version conçue exprès : ville allumée, pluie figée dans l'image d'origine, a
 
 **Tests.** Restent tels quels : H1 « JOH TANDOU » sous la navigation, 308 de `/1`, SEO, middleware, API. Les tests liés à l'ancienne pluie par section et aux carrousels seront réécrits avec la même intention : pluie présente, sans interaction, coupée en mouvement réduit, en pause hors écran, contenus complets.
 
-## 8. Ce que je dois te demander
+## 8. Demandes
 
-1. **Navigateurs de test.** Playwright 1.62 attend Chromium 1234 et WebKit 2336, absents de cette machine. Sans eux, `npm run test:e2e` échoue avant d'ouvrir le site.
-2. **Satoshi.** Elle bloque l'affichage depuis `api.fontshare.com`. Je propose de télécharger ses fichiers woff2 (400, 500, 700) chez Fontshare et de les servir depuis le site.
-3. **Lint.** Ajouter une configuration ESLint `next/core-web-vitals`, puisqu'il n'y en a aucune.
-4. **Traductions** anglaise et espagnole de la section Langues.
-5. **Facultatif.** Des captures réelles de TopSeeker feraient plus pour la note de contenu que n'importe quel effet.
+Réglées au lot 1 : navigateurs de test (Playwright 1.65.1 utilise le Chromium déjà présent, WebKit reste non mesuré), Satoshi servie par le site, configuration ESLint.
+
+En attente :
+
+1. **Traductions** anglaise et espagnole de la section Langues, à valider avant le lot 3 : « I build applications that hold up in the real world. » et « Construyo aplicaciones que resisten la realidad. »
+2. **Facultatif.** Des captures réelles de TopSeeker feraient plus pour la note de contenu que n'importe quel effet.

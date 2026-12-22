@@ -12,6 +12,9 @@ vi.mock("next/font/google", () => ({
   VT323: () => ({ variable: "--font-vt323" }),
 }));
 
+/* ---- Mock pour next/font/local (Satoshi, servie par le site) ---- */
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "--font-satoshi" }) }));
+
 /* ---- Mock pour next/image (utilisé dans Navigation) ---- */
 vi.mock("next/image", () => ({
   default: (props: Record<string, unknown>) => null,
@@ -185,18 +188,11 @@ describe("Navigation — no /1 link", () => {
   });
 
   it("should contain only internal anchor targets", async () => {
-    const fs = await import("fs");
-    const path = await import("path");
-    const filePath = path.resolve(__dirname, "../components/Navigation.tsx");
-    const source = fs.readFileSync(filePath, "utf-8");
-
-    /* Les targets sont définis comme target: "identity", target: "experience", etc.
-       On vérifie leur présence dans le source. */
-    expect(source).toContain('target: "identity"');
-    expect(source).toContain('target: "experience"');
-    expect(source).toContain('target: "tech-arsenal"');
-    expect(source).toContain('target: "missions"');
-    expect(source).toContain('target: "contact"');
+    /* La navigation tire tous ses liens de PLACES, sous la forme `#${id}` */
+    const { PLACES } = await import("../lib/places");
+    const ids = PLACES.map(({ id }) => id);
+    expect(ids).toEqual(expect.arrayContaining(["identity", "experience", "tech-arsenal", "missions", "contact"]));
+    ids.forEach((id) => expect(id).toMatch(/^[a-z-]+$/));
   });
 });
 
