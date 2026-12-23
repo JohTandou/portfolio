@@ -32,8 +32,8 @@ const NARROW = "(max-width: 899px), (max-aspect-ratio: 1/1)";
 const LYING = "(max-height: 480px) and (min-aspect-ratio: 1/1)";
 
 const DROPS = {
-  wide: { calm: 7000, full: 120000 },
-  narrow: { calm: 2600, full: 30000 },
+  wide: { calm: 1200, full: 120000 },
+  narrow: { calm: 300, full: 30000 },
 };
 const MAX_DENSITY = { wide: 2, narrow: 1.5 };
 
