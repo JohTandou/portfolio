@@ -73,7 +73,7 @@ Seule erreur console : le script Vercel Analytics, absent hors Vercel. À isoler
 Idée :        Il pleut sur toute la ville, et ce que Joh construit reste au sec.
 Métaphore :   L'abri. La pluie, c'est le réel : charge, cas limites, utilisateurs.
 Signature :   « Monter la charge ». Une vraie pluie simulée percute les lettres du nom, puis un éclair la fige en plein vol : on se déplace entre les gouttes.
-              Le visiteur la fait passer de 1 200 à 120 000 gouttes. Le nom tient,
+              Le visiteur la fait passer de 400 à 120 000 gouttes. Le nom tient,
               le texte dessous reste lisible, le compteur affiche les chiffres mesurés.
 Émotion :     Du calme au milieu d'un déluge.
 Verbe :       Tomber, puis tenir. Chute rapide, arrêt net, aucun rebond.
@@ -216,7 +216,7 @@ Légende : `▓` mur sombre, `░` image, `│` arête.
 │ ░░░░░██████░                                             │
 │ ░░░░░█████░░ Software Engineer,     [Contacter Joh]      │ au sec
 │ ░░░░░█████░░ Java & Full-Stack       Monter la charge    │
-│ ░░░░░▐█▌▐█▌░ phrase, pile, preuves   1 200 gouttes, 60 i/s│
+│ ░░░░░▐█▌▐█▌░ phrase, pile, preuves     400 gouttes, 60 i/s│
 └──────────────────────────────────────────────────────────┘
 ```
 
@@ -383,7 +383,7 @@ Image du hero, ville éteinte. « Secteur non trouvé. Le courant est coupé ici
 | Allumage | 2,2 s, plafond 2,6 s | Le nom est déjà là, en HTML, sur la ville éteinte. Les fenêtres s'allument, des plus vives aux plus sombres, au rythme du vrai chargement |
 | Passage au hero | dans les 2,2 s | La première goutte frappe le T. Le compteur d'allumage **devient** le compteur de gouttes. Clic, touche ou défilement passent tout. Une seule fois (`visited` conservé) |
 | Repos | continu | Pluie calme, néons qui respirent à ±4 %, reflets lents. En pause hors écran et onglet masqué |
-| Monter la charge | 3 s, puis arrêt | 1 200 à 120 000 gouttes (300 à 30 000 sur téléphone). Au sommet, un seul éclair, la pluie s'arrête en plein vol et la mise au point passe de la ville aux gouttes. Le regard s'y déplace, le curseur les écarte. Second clic, « Relâcher la pluie » : tout retombe d'un coup |
+| Monter la charge | 3 s, puis arrêt | 400 à 120 000 gouttes (100 à 30 000 sur téléphone). Au sommet, un seul éclair, la pluie s'arrête en plein vol et la mise au point passe de la ville aux gouttes. Le regard s'y déplace, le curseur les écarte. Second clic, « Relâcher la pluie » : tout retombe d'un coup |
 | Le nom | continu | Miroir découpé en lettres : il renvoie la ville inversée, l'eau y ruisselle. Curseur, phares lointains et éclair l'éclairent |
 | Raccord par le mur | 80 % d'écran | Caméra latérale : le mur traverse, le texte suivant est déjà posé dessus |
 | Raccord par la vitre | 80 % d'écran | Un montant passe, les gouttes de la vitre réfractent le lieu suivant |
@@ -446,7 +446,7 @@ Version conçue exprès : ville allumée, pluie figée dans l'image d'origine, a
 |---|---|
 | La pluie gêne la lecture | Le texte est sous abri, voile sous chaque bloc, contraste mesuré au pire moment |
 | Raccords qui donnent le tournis | Un seul axe, vitesse plafonnée, caméra immobile pendant la lecture |
-| Téléphone moyen trop lent | Palier adaptatif, densité 1,5, départ à 300 gouttes, mesure bridée ×4 |
+| Téléphone moyen trop lent | Palier adaptatif, densité 1,5, départ à 100 gouttes, mesure bridée ×4 |
 | Safari | **Reste ouvert** : jamais mesuré, faute de navigateur de test compatible. À vérifier à la main avant la mise en ligne |
 | Détourage visible | Masque du manteau repris à pleine résolution, bord adouci |
 | Le plan-séquence vole la vedette | Il reste lent et muet. Une seule chose est spectaculaire : la charge |
