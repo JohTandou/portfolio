@@ -84,3 +84,9 @@ export function travelTo(id: string, { isInstant = false } = {}) {
     if (!isInstant) giveFocus();
   }
 }
+
+/** Conduit la page à une hauteur précise, pour un repère sans élément à viser. */
+export function travelToOffset(top: number) {
+  if (lenis) lenis.scrollTo(top, { duration: 1.1, easing: (t: number) => 1 - Math.pow(1 - t, 4) });
+  else window.scrollTo(0, top);
+}

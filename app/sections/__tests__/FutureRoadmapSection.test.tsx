@@ -1,73 +1,27 @@
-import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { createRoot } from 'react-dom/client';
-import { FutureRoadmapSection } from '../FutureRoadmapSection';
-import { act } from 'react';
+import { describe, expect, it } from "vitest";
+import { COPY } from "@/lib/copy";
+import { render } from "@/lib/testing/render";
+import { FutureRoadmapSection } from "@/sections/FutureRoadmapSection";
 
-// ── Mocks ─────────────────────────────────────────────────────────
-vi.mock('../../components/BackgroundSection', () => ({
-  BackgroundSection: ({ children, id }: any) => (
-    <section id={id}>{children}</section>
-  ),
-}));
+const renderSection = () => render(<FutureRoadmapSection />).querySelector<HTMLElement>("#roadmap")!;
 
-vi.mock('../../providers/ReducedMotionProvider', () => ({
-  useReducedMotion: () => ({ isReducedMotion: true, toggleReducedMotion: () => {} }),
-}));
-
-vi.mock('framer-motion', () => ({
-  motion: {
-    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-    h2: ({ children, ...props }: any) => <h2 {...props}>{children}</h2>,
-    p: ({ children, ...props }: any) => <p {...props}>{children}</p>,
-  },
-  AnimatePresence: ({ children }: any) => <>{children}</>,
-}));
-
-vi.mock('lucide-react', () => ({
-  ArrowUpRight: (props: any) => (
-    <span data-testid="arrow-up-right-icon" {...props}>
-      ↗
-    </span>
-  ),
-}));
-
-// ── Tests ─────────────────────────────────────────────────────────
-describe('FutureRoadmapSection', () => {
-  it('devrait afficher le titre FUTURE_ROADMAP et tous les checkpoints (NOW, MID-TERM, LONG HORIZON) avec isReducedMotion activé', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<FutureRoadmapSection />);
-    });
-
-    // Titre principal
-    expect(container.textContent).toContain('FUTURE_ROADMAP');
-
-    // Les 3 checkpoints de ROADMAP_DATA
-    expect(container.textContent).toContain('NOW');
-    expect(container.textContent).toContain('MID-TERM');
-    expect(container.textContent).toContain('LONG HORIZON');
+describe("FutureRoadmapSection", () => {
+  it("affiche son titre et les trois échéances, de la plus proche à la plus lointaine", () => {
+    const section = renderSection();
+    expect(section.querySelector("h2")?.textContent).toBe("La suite, de près puis de loin.");
+    expect([...section.querySelectorAll("h3")].map((title) => title.textContent)).toEqual(["Aujourd’hui", "Ensuite", "Plus loin"]);
   });
 
-  it('chaque checkpoint affiche un indicateur visuel (icône expansion) avec aria-hidden', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<FutureRoadmapSection />);
-    });
+  it.each(["now", "mid", "long"] as const)("garde l'objectif et le texte de « %s »", (id) => {
+    const horizon = renderSection().querySelector(`[data-horizon="${id}"]`)!;
+    expect(horizon.textContent).toContain(COPY.roadmap[id].title);
+    expect(horizon.textContent).toContain(COPY.roadmap[id].manifesto);
+  });
 
-    // Trois indicateurs, un par checkpoint
-    const indicators = container.querySelectorAll(
-      '[data-testid="arrow-up-right-icon"]',
-    );
-    expect(indicators).toHaveLength(3);
-
-    // Chaque indicateur est décoratif (aria-hidden)
-    indicators.forEach((icon) => {
-      const parentSpan = icon.closest('[aria-hidden]');
-      expect(parentSpan).not.toBeNull();
-      expect(parentSpan!.getAttribute('aria-hidden')).toBe('true');
-    });
+  it("offre un bouton par échéance, dont le double flou reste décoratif", () => {
+    const stops = [...renderSection().querySelectorAll<HTMLButtonElement>("[data-ring]")];
+    expect(stops).toHaveLength(3);
+    stops.forEach((stop) => expect(stop.querySelector(".ring__soft")?.getAttribute("aria-hidden")).toBe("true"));
+    expect(stops.map((stop) => stop.getAttribute("aria-current"))).toEqual(["true", null, null]);
   });
 });

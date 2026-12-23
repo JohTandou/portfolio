@@ -79,7 +79,7 @@
   line-height: 1.6;
   text-wrap: pretty;
 }
-.speech__proof .link { color: var(--color-text-high); font-weight: 500; }
+.speech__proof .link { --link: var(--color-text-high); font-weight: 500; }
 .speech__proof .link::after { bottom: 0; height: 1px; background: var(--color-primary); }
 
 @media (max-width: 899px), (max-aspect-ratio: 1/1) {

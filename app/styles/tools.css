@@ -110,8 +110,23 @@
 .plug[data-state="chosen"] .plug__name { color: var(--color-primary); }
 .plug[data-state="chosen"] .plug__jack { background: var(--color-primary); box-shadow: 0 0 0 4px rgb(62 207 178 / 0.22); }
 .plug:active { translate: 0 2px; }
+.plug { isolation: isolate; }
+/* La nappe tombe sur toute la rangée, du côté où part le câble */
+.plug::before {
+  content: "";
+  position: absolute;
+  inset: 0 -0.5rem;
+  z-index: -1;
+  background: linear-gradient(90deg, transparent, rgb(62 207 178 / 0.3));
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 0.3s var(--chute);
+}
+.plug--project::before { background: linear-gradient(270deg, transparent, rgb(62 207 178 / 0.3)); }
+.plug:focus-visible::before { clip-path: inset(0); }
 @media (hover: hover) {
+  .plug:hover::before { clip-path: inset(0); }
   .plug:hover .plug__name { translate: 0 2px; color: var(--color-primary); }
+  .plug:hover .plug__jack { box-shadow: inset 0 0 0 1rem var(--color-primary), 0 0 0 4px rgb(62 207 178 / 0.22); }
 }
 
 .board__projects { display: grid; align-content: space-between; padding-bottom: 0.5rem; }

@@ -2,12 +2,14 @@ import { test, expect } from "@playwright/test";
 
 /* ── Atmosphère E2E — Pluie ─────────────────────────────────────────
    Vérifie la pluie sur les vitres du trajet (#identity, canvas WebGL
-   unique) et la pluie 2D de #roadmap.
+   unique) et sur la passerelle (#roadmap), dans ce même canvas.
    Contrôle : présence canvas, z-index rain < contenu, pointer-events,
    reduced-motion rain inactive, et pause hors viewport. */
 
 /** Le canvas du site, quand il est prêté au trajet identité, expérience, missions. */
 const VOYAGE_RAIN = '.voyage canvas[data-scene="voyage"]';
+/** Le même, prêté au trajet objectifs, contact, pied de page. */
+const FINALE_RAIN = '.finale canvas[data-scene="finale"]';
 
 /* ── Helpers ─────────────────────────────────────────────────────── */
 
@@ -81,38 +83,30 @@ test.describe("Atmosphère — Pluie", () => {
   test.describe("Section #roadmap", () => {
     test.beforeEach(async ({ page }) => {
       await waitForSection(page, "roadmap");
-      /* L'arrivée sur l'ancre peut précéder le montage du canvas ;
-         scrollIntoViewIfNeeded() force #roadmap dans le viewport
-         pour qu'IntersectionObserver active le RainOverlay. */
-      await page.locator("#roadmap").scrollIntoViewIfNeeded();
-      /* Attendre que le canvas perde sa classe "hidden" : Playwright
-         auto-retry sur expect().not.toHaveClass. */
-      await expect(
-        page.locator('#roadmap canvas[data-section-id="roadmap"]')
-      ).not.toHaveClass(/hidden/, { timeout: 5000 });
     });
 
-    test("présence du canvas de pluie", async ({ page }) => {
-      const rain = page.locator('#roadmap canvas[data-section-id="roadmap"]');
-      await expect(rain).toBeAttached();
-      await expect(rain).not.toHaveClass(/hidden/);
+    test("présence du canvas de pluie, un seul pour toute la page", async ({ page }) => {
+      const rain = page.locator(FINALE_RAIN);
+      await expect(rain).toHaveCount(1, { timeout: 15000 });
+      await expect(rain).toHaveAttribute("data-running", "true");
+      await expect(page.locator("canvas[data-scene]")).toHaveCount(1);
     });
 
-    test("z-index rain (z-[3]) < contenu (z-20)", async ({ page }) => {
-      const section = page.locator("#roadmap");
-
-      const rain = section.locator('canvas[data-section-id="roadmap"]');
-      await expect(rain).toHaveClass(/z-\[3\]/);
-
-      const content = section.locator(".relative.z-20");
-      await expect(content).toBeAttached();
+    test("pluie sous le contenu", async ({ page }) => {
+      await expect(page.locator(FINALE_RAIN)).toBeAttached({ timeout: 15000 });
+      const heading = page.locator("#roadmap-title");
+      await heading.scrollIntoViewIfNeeded();
+      const isOnTop = await heading.evaluate((element) => {
+        const { left, top, height } = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(left + 40, top + height / 2));
+      });
+      expect(isOnTop).toBe(true);
     });
 
     test("pointer-events: none sur le canvas de pluie", async ({ page }) => {
-      const rain = page.locator('#roadmap canvas[data-section-id="roadmap"]');
-      await expect(rain).toHaveAttribute("aria-hidden", "true");
-      const style = await rain.getAttribute("style");
-      expect(style).toContain("pointer-events");
+      const rain = page.locator(FINALE_RAIN);
+      await expect(rain).toHaveAttribute("aria-hidden", "true", { timeout: 15000 });
+      await expect(rain).toHaveCSS("pointer-events", "none");
     });
   });
 
@@ -138,11 +132,9 @@ test.describe("Atmosphère — Pluie", () => {
       await page.addInitScript(skipBootScript);
       await waitForSection(page, "roadmap");
 
-      const rain = page.locator('#roadmap canvas[data-section-id="roadmap"]');
-      const count = await rain.count();
-      if (count > 0) {
-        await expect(rain).toHaveAttribute("data-reduced-motion", "true");
-      }
+      await expect(page.locator("canvas[data-scene]")).toHaveCount(0);
+      await expect(page.locator(".finale .voyage__plate img").filter({ visible: true })).not.toHaveCount(0);
+      await expect(page.locator("#roadmap h3")).toHaveText(["Aujourd’hui", "Ensuite", "Plus loin"]);
 
       await ctx.close();
     });
@@ -151,13 +143,20 @@ test.describe("Atmosphère — Pluie", () => {
   /* ──── Pause hors viewport ─────────────────────────────────────── */
 
   test.describe("Pause hors viewport", () => {
-    test("la pluie des vitres s'arrête quand on quitte les deux trajets", async ({ page }) => {
+    test("la pluie s'arrête quand plus rien ne la montre", async ({ page }) => {
       await waitForSection(page, "identity");
       const canvas = page.locator("canvas[data-scene]");
       /* D'abord prouver qu'elle tourne, sinon l'arrêt ne prouverait rien */
       await expect(page.locator(VOYAGE_RAIN)).toHaveAttribute("data-running", "true", { timeout: 15000 });
 
-      await page.locator("#contact").evaluate((section) => section.scrollIntoView({ behavior: "instant" }));
+      /* Les trajets couvrent maintenant toute la page : un bloc vide ajouté
+         après le pied de page les fait tous sortir de l'écran */
+      await page.evaluate(() => {
+        const beyond = document.createElement("div");
+        beyond.style.height = "300vh";
+        document.body.append(beyond);
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+      });
       await expect(canvas).toHaveAttribute("data-running", "false", { timeout: 5000 });
     });
   });

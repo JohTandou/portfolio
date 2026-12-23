@@ -22,7 +22,9 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: #0a0e14;
+  /* Presque opaque, pas tout à fait : sous un fond plein, le rendu logiciel de
+     Chromium oublie de peindre le bas du canvas, d'autant de pixels */
+  background: rgb(10 14 20 / 0.996);
   border-bottom: 1px solid rgb(62 207 178 / 0.22);
   translate: 0 -101%;
   transition: translate 0.5s var(--chute);
@@ -30,17 +32,32 @@
 .nav[data-sheltered]::before { translate: 0 0; }
 
 .nav__brand {
+  position: relative;
   display: flex;
   align-items: center;
   min-height: 2.75rem;
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+  isolation: isolate;
   overflow: clip;
 }
 .nav__brand img { width: 9.5rem; height: auto; }
-/* Le nom retombe en place, un cran plus bas */
-@media (hover: hover) {
-  .nav__brand:hover img { translate: 0 3px; animation: tomber-logo 0.45s var(--chute); }
+.nav__brand::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-text-high);
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0.4s var(--chute);
 }
-.nav__brand:focus-visible img { translate: 0 3px; animation: tomber-logo 0.45s var(--chute); }
+/* La nappe des boutons, et le nom qui retombe dessus, en sombre */
+@media (hover: hover) {
+  .nav__brand:hover::before { clip-path: inset(0); animation: nappe 0.45s var(--chute); }
+  .nav__brand:hover img { filter: brightness(0); animation: tomber-logo 0.45s var(--chute); }
+}
+.nav__brand:focus-visible::before { clip-path: inset(0); animation: nappe 0.45s var(--chute); }
+.nav__brand:focus-visible img { filter: brightness(0); animation: tomber-logo 0.45s var(--chute); }
 @keyframes tomber-logo { from { translate: 0 -200%; } }
 
 /* Tant que le grand nom est à l'écran, la barre ne le répète pas : le logo
@@ -49,14 +66,14 @@
 .nav:not([data-sheltered]) .nav__brand:not(:focus-visible) { pointer-events: none; }
 .nav:not([data-sheltered]) .nav__brand:not(:focus-visible) img { translate: 0 -220%; }
 /* Le bouton plein reste celui du hero, puis passe à la barre */
-.nav:not([data-sheltered]) .button--small {
+:is(.nav:not([data-sheltered]), .nav[data-arrived]) .button--small {
   background: rgb(10 14 20 / 0.55);
   box-shadow: inset 0 0 0 2px var(--color-primary);
   color: var(--color-text-high);
 }
-.nav:not([data-sheltered]) .button--small:focus-visible { color: var(--color-bg-deep); }
+:is(.nav:not([data-sheltered]), .nav[data-arrived]) .button--small:focus-visible { color: var(--color-bg-deep); }
 @media (hover: hover) {
-  .nav:not([data-sheltered]) .button--small:hover { color: var(--color-bg-deep); }
+  :is(.nav:not([data-sheltered]), .nav[data-arrived]) .button--small:hover { color: var(--color-bg-deep); }
 }
 /* Le son vient occuper le coin laissé libre, sans décaler la mise en page */
 .nav__sound { transition: color 0.2s linear, translate 0.1s linear, transform 0.5s var(--chute); }

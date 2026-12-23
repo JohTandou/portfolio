@@ -161,7 +161,7 @@
   padding-block: 0.15rem;
   margin-right: 0.35em;
   font-weight: 700;
-  color: var(--color-text-high);
+  --link: var(--color-text-high);
 }
 .hero__proofs .link::after { bottom: 0; height: 1px; }
 

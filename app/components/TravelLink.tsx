@@ -15,8 +15,13 @@ export function TravelLink({ to, onTravel, onClick, children, ...rest }: TravelL
   function handleClick(event: MouseEvent<HTMLAnchorElement>) {
     onClick?.(event);
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (!document.getElementById(to)) return;
     event.preventDefault();
+    if (!document.getElementById(to)) {
+      /* Page 404 : les lieux sont sur l'accueil */
+      onTravel?.();
+      window.location.assign(to === "hero" ? "/" : `/#${to}`);
+      return;
+    }
     onTravel?.();
     /* replaceState : le bouton retour quitte le site au lieu de remonter la page */
     history.replaceState(null, "", to === "hero" ? location.pathname : `#${to}`);

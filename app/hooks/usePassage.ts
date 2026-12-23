@@ -19,6 +19,7 @@ export function usePassage(shots: readonly RideShot[]) {
       wrapper,
       shots,
       state: passage,
+      handsOver: true,
       onMeasure(_view, topOf) {
         centers = speeches.map((speech) => topOf(speech) + speech.offsetHeight / 2);
       },

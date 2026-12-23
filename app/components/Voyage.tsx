@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import type { ReactNode } from "react";
 import type { RideShot } from "../engine/ride";
 import { useVoyage } from "../hooks/useVoyage";
+import { RideFrame } from "./RideFrame";
 
 /* ============================================================
    Le trajet : un seul cadre collant pour identité, expérience et
@@ -22,16 +22,9 @@ export function Voyage({ children }: { children: ReactNode }) {
 
   return (
     <div ref={wrapperRef} className="voyage">
-      <div className="voyage__frame" aria-hidden="true">
-        {SHOTS.map(({ src }) => (
-          <div key={src} className="voyage__plate" data-plate="">
-            <Image src={src} alt="" fill sizes="(max-width: 899px) 150vw, max(100vw, 178vh)" quality={75} />
-          </div>
-        ))}
-        <div className="voyage__slot" data-voyage-slot="" />
+      <RideFrame shots={SHOTS}>
         <span className="voyage__sign" data-sign="">Six projets</span>
-        <div className="voyage__veil" />
-      </div>
+      </RideFrame>
       {children}
     </div>
   );

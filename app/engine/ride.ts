@@ -57,9 +57,14 @@ interface RideOptions {
   corridor?: number;
   /** Vrai si le trajet suivant, juste après dans la page, prend la suite à l'image près. */
   handsOver?: boolean;
+  /** Sur petit écran, la caméra attend cette part d'écran avant de repartir :
+   *  le dernier texte garde son image pendant qu'on le lit. */
+  narrowDelay?: number;
   onMeasure?: (view: RideMeasure, topOf: (element: Element) => number) => void;
   /** Avant le cadrage. Rend l'avancée dans le couloir, de 0 à 1. */
   onAdvance?: (view: RideMeasure) => number;
+  /** Dernière retouche des cadres, commune au DOM et à la scène. */
+  onFrame?: (rects: PlateRect[], view: RideMeasure) => PlateRect[];
   onReport?: (view: RideView) => void;
   loadScene: (parts: RideScene) => Promise<{ destroy: () => void } | null>;
 }
@@ -97,7 +102,8 @@ export function startRide(options: RideOptions): () => void {
     top = topOf(wrapper);
     bottom = options.handsOver ? topOf(wrapper.nextElementSibling!) : top + wrapper.offsetHeight;
     /* Au relais, la caméra n'a pas encore bougé : jamais d'arrivée avant un écran */
-    sectionTops = arrivals.map((section) => Math.max(topOf(section), top + view.screen));
+    const delay = view.isNarrow ? (options.narrowDelay ?? 0) * view.screen : 0;
+    sectionTops = arrivals.map((section) => Math.max(topOf(section) + delay, top + view.screen));
     options.onMeasure?.(view, topOf);
     gsap.set(plates, { width: Math.max(view.width, view.height * PLATE_ASPECT) });
   }
@@ -119,6 +125,7 @@ export function startRide(options: RideOptions): () => void {
       corridor: options.corridor ?? -1,
       depth: options.onAdvance?.(view) ?? 0,
     });
+    rects = options.onFrame?.(rects, view) ?? rects;
     rects.forEach((rect, index) => {
       const isVisible = rect.x < view.width && rect.x + rect.width > 0;
       gsap.set(plates[index], {

@@ -18,6 +18,8 @@ interface TripOptions extends RideScene {
   build: (gl: OGLRenderingContext, plates: Texture[], masks: Texture[]) => Mesh;
   /** Uniforms propres à ce trajet, écrits à chaque image. */
   animate: (uniforms: Record<string, { value: unknown }>, seconds: number) => void;
+  /** Le canvas vient d'arriver ou de changer de taille. */
+  onAttach?: (uniforms: Record<string, { value: unknown }>, gl: OGLRenderingContext) => void;
 }
 
 const MAX_DENSITY = { wide: 1.75, narrow: 1.5 };
@@ -63,7 +65,8 @@ export async function createTripScene(options: TripOptions): Promise<{ destroy: 
     image, flipY: false, minFilter: gl.LINEAR_MIPMAP_LINEAR, generateMipmaps: true,
   }));
   const maskTextures = masks.map((image) => new Texture(gl, {
-    image, flipY: false, minFilter: gl.LINEAR, generateMipmaps: false,
+    /* Niveaux réduits : la mise au point lit les contours adoucis */
+    image, flipY: false, minFilter: gl.LINEAR_MIPMAP_LINEAR, generateMipmaps: true,
   }));
   /* Une image envoyée au processeur graphique par affichage : toutes ensemble,
      elles figeraient le défilement une demi-seconde sur un téléphone */
@@ -83,6 +86,7 @@ export async function createTripScene(options: TripOptions): Promise<{ destroy: 
     uniforms.uResolution.value = [width, height];
     /* Gouttes de même taille réelle sur le téléphone et sur l'ordinateur */
     uniforms.uGrain.value = narrowQuery.matches ? 11 : 15;
+    options.onAttach?.(uniforms, gl);
   }
 
   const pointer = { x: 0, y: 0, target: 0, light: 0, aimX: 0, aimY: 0, leanX: 0, leanY: 0 };

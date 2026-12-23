@@ -41,10 +41,13 @@ export function useVoyage(shots: readonly RideShot[]) {
       figures.forEach((figure, index) => {
         const foothold = isNarrow ? NARROW_FOOTHOLD : FOOTHOLDS[index % FOOTHOLDS.length];
         const passed = voyage.step - index;
-        const scale = passed < 0 ? 1 / (1 - passed * 2.4) : 1 + passed * 1.5;
+        /* Sur téléphone, le bandeau est étroit : un chiffre qui grandirait autant
+           sortirait coupé, il s'efface donc plus tôt */
+        const scale = passed < 0 ? 1 / (1 - passed * 2.4) : 1 + passed * (isNarrow ? 0.5 : 1.5);
+        const [fades, gone] = isNarrow ? [0.12, 0.42] : [0.3, 0.62];
         const opacity = isStill
           ? Number(Math.round(voyage.step) === index || (index === 0 && voyage.step < 0))
-          : smooth(-0.85, -0.3, passed) * (1 - smooth(0.3, 0.62, passed));
+          : smooth(-0.85, -0.3, passed) * (1 - smooth(fades, gone, passed));
         const target = { x: foothold.x * width + drift, y: foothold.y * height };
         gsap.set(figure, {
           x: isStill ? target.x : from.x + (target.x - from.x) * scale,

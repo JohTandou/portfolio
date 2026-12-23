@@ -56,7 +56,7 @@ test("le lien d'un dossier l'ouvre directement", async ({ page }) => {
 
 test("le décor reste en place sous un dossier ouvert", async ({ page }) => {
   await openLead(page);
-  const top = await page.locator(".voyage:not(.passage) .voyage__frame").evaluate((frame) => frame.getBoundingClientRect().top);
+  const top = await page.locator(".voyage:not(.relayed) .voyage__frame").evaluate((frame) => frame.getBoundingClientRect().top);
   expect(Math.abs(top)).toBeLessThan(2);
 });
 

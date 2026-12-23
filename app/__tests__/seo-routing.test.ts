@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeAll } from "vitest";
 
 /* ============================================================
    Tests SEO & Routage — Vérifie les métadonnées, le sitemap,
@@ -24,6 +24,10 @@ vi.mock("next/image", () => ({
 /* 1. Métadonnées du root layout (/)                                   */
 /* ------------------------------------------------------------------ */
 describe("Root layout metadata (/)", () => {
+  /* Le premier chargement compile tout le layout : à froid, il dépasse le délai
+     d'un test, alors qu'il ne mesure rien */
+  beforeAll(async () => { await import("../layout"); }, 30_000);
+
   it("should have the correct public title", async () => {
     const { metadata } = await import("../layout");
     const title = metadata.title as { default: string; template: string };

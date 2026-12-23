@@ -1,5 +1,5 @@
 import { Mesh, Program, Triangle, type OGLRenderingContext, type Texture } from "ogl";
-import { PANE, RANDOM, TRIP_VERTEX, WATER } from "./chunks";
+import { DOWNPOUR, PANE, RANDOM, TRIP_VERTEX, WATER } from "./chunks";
 import { tripUniforms } from "./trip";
 
 /* ============================================================
@@ -71,26 +71,7 @@ vec3 maskOf(int index, vec2 uv) {
 ${WATER}
 ${PANE}
 
-/* Averse en plein air : trois rideaux, du plus lointain au plus proche */
-float downpour(vec2 pixel) {
-  float total = 0.;
-  for (int i = 0; i < 3; i++) {
-    float near = float(i) * .5;
-    vec2 p = pixel / uResolution.y;
-    p.x += p.y * (.035 + near * .02);
-    vec2 lane = vec2(p.x * mix(210., 74., near), p.y * mix(2.6, 1.05, near));
-    float column = floor(lane.x);
-    float trait = hash(vec2(column, near + 2.3));
-    lane.y -= uTime * mix(2.4, 2.9, near) * (.8 + trait * .4) - trait * 9.;
-    float drop = hash(vec2(column, floor(lane.y) + near * 31.));
-    float along = fract(lane.y);
-    float body = smoothstep(1. - mix(.16, .24, near), .97, along) * smoothstep(1., .985, along);
-    float slim = smoothstep(.5, .12, abs(fract(lane.x) - .5));
-    total += body * slim * step(.62, drop) * mix(.16, .34, near);
-  }
-  return total;
-}
-
+${DOWNPOUR}
 /* 1 dans un viseur, 0 dehors */
 float inLens(vec4 lens) {
   vec2 inside = step(lens.xy, vPixel) * step(vPixel, lens.xy + lens.zw);

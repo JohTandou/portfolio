@@ -31,7 +31,7 @@ test("le relais entre les deux trajets garde la même image à la même place", 
       const { left, top, width } = element.getBoundingClientRect();
       return { left, top, width };
     };
-    const first = [...document.querySelectorAll(".voyage:not(.passage) [data-plate]")].at(-1)!;
+    const first = [...document.querySelectorAll(".voyage:not(.relayed) [data-plate]")].at(-1)!;
     return { before: box(first), after: box(document.querySelector(".passage [data-plate]")!) };
   });
   for (const side of ["left", "top", "width"] as const) {

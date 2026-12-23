@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import type { ReactNode } from "react";
 import type { RideShot } from "../engine/ride";
 import { usePassage } from "../hooks/usePassage";
+import { RideFrame } from "./RideFrame";
 
 /* ============================================================
    Le second trajet : équipe, outils, langues, intérêts.
@@ -24,16 +24,8 @@ export function Passage({ children }: { children: ReactNode }) {
   const wrapperRef = usePassage(SHOTS);
 
   return (
-    <div ref={wrapperRef} className="voyage passage">
-      <div className="voyage__frame" aria-hidden="true">
-        {SHOTS.map(({ src }) => (
-          <div key={src} className="voyage__plate" data-plate="">
-            <Image src={src} alt="" fill sizes="(max-width: 899px) 150vw, max(100vw, 178vh)" quality={75} />
-          </div>
-        ))}
-        <div className="voyage__slot" data-voyage-slot="" />
-        <div className="voyage__veil" />
-      </div>
+    <div ref={wrapperRef} className="voyage relayed passage">
+      <RideFrame shots={SHOTS} />
       {children}
     </div>
   );

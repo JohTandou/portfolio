@@ -1,0 +1,35 @@
+/* 404 : la ville du hero, courant coupé. La lampe suit le curseur. */
+
+.blackout {
+  container-type: size;
+  position: relative;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: clip;
+  background: var(--color-bg-deep);
+}
+.blackout .hero__plate { height: auto; }
+.blackout .hero__plate img { opacity: 0.2; object-position: 14% 0%; }
+.blackout .hero__stage { height: 100%; }
+.blackout__roof { position: absolute; inset: auto var(--gutter) clamp(2.5rem, 8cqh, 5.5rem) 40%; }
+.blackout__code { font-size: min(27cqw, 46cqh); line-height: 0.74; }
+.blackout__text { position: relative; display: grid; justify-items: start; gap: 1rem; margin-top: clamp(1.5rem, 4.5cqh, 3rem); }
+.blackout__text::before {
+  content: "";
+  position: absolute;
+  inset: -1rem -3rem -6rem -6rem;
+  z-index: -1;
+  background: linear-gradient(180deg, transparent, rgb(10 14 20 / 0.84) 16%);
+  mask-image: linear-gradient(90deg, transparent, #000 18%);
+}
+.blackout__title { font-family: var(--font-display); font-size: var(--t-l); font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
+.blackout__text p { max-width: 32em; font-size: var(--t-corps); line-height: 1.55; }
+.blackout .button { margin-top: 0.5rem; }
+
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .blackout .hero__plate { height: 58svh; }
+  .blackout .hero__plate img { object-position: 17% 0%; }
+  .blackout__roof { inset: auto 1.25rem 7.5rem; }
+  .blackout__code { font-size: min(56cqw, 40cqh); }
+  .blackout__text::before { inset: -1rem -1.25rem -9rem; mask-image: none; }
+}

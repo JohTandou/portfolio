@@ -13,6 +13,10 @@ import "./styles/team.css";
 import "./styles/tools.css";
 import "./styles/languages.css";
 import "./styles/interests.css";
+import "./styles/roadmap.css";
+import "./styles/contact.css";
+import "./styles/footer.css";
+import "./styles/blackout.css";
 
 import { satoshi } from "./fonts";
 import { ReducedMotionProvider } from "./providers/ReducedMotionProvider";

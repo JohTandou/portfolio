@@ -1,4 +1,5 @@
 import { Mesh, Program, Triangle, type OGLRenderingContext, type Texture } from "ogl";
+import { RIPPLE } from "./chunks";
 
 /* ============================================================
    Le décor : l'image d'origine, rendue vivante sans être modifiée.
@@ -34,6 +35,7 @@ uniform float uRain;
 uniform float uFlash;
 uniform float uIsNarrow;
 uniform float uHold;
+uniform vec3 uTorch;      /* lampe de la page 404 : position en pixels, force */
 
 const vec3 GROUND = vec3(.0392, .0549, .0784); /* #0A0E14 */
 const vec3 SIGNAL = vec3(.2431, .8118, .6980); /* #3ECFB2 */
@@ -45,17 +47,7 @@ float hash(vec2 p) {
 }
 float luminance(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
 
-/* Onde laissée par une goutte dans une case du sol */
-float ripple(vec2 cell, float time) {
-  vec2 id = floor(cell);
-  float seed = hash(id);
-  float cycle = time * (.55 + seed * .5) + seed * 7.;
-  float life = fract(cycle);
-  vec2 centre = (vec2(hash(id + floor(cycle)), hash(id + 9.1 + floor(cycle))) - .5) * .5;
-  float radius = length(fract(cell) - .5 - centre);
-  return smoothstep(.045, 0., abs(radius - life * .36)) * (1. - life);
-}
-
+${RIPPLE}
 void main() {
   vec2 uv = (vPixel - uPlate.xy + vec2(uPan, 0.)) / uPlate.zw;
   vec4 relief = texture(tRelief, clamp(uv, 0., 1.));
@@ -90,6 +82,12 @@ void main() {
   float lit = smoothstep(order - .02, order + mix(.4, .1, isWindow), progress);
   float ignition = isWindow * lit * (1. - smoothstep(order + .1, order + .42, progress));
   color = mix(GROUND + color * .05, color, lit) + color * ignition * .7;
+
+  /* Ville éteinte : on n'en voit que ce que la lampe éclaire */
+  vec2 toTorch = (vPixel - uTorch.xy) / uResolution.y;
+  float torch = exp(-dot(toTorch, toTorch) * 13.) * uTorch.z;
+  color = mix(color, texture(tPlate, clamp(uv, 0., 1.)).rgb * 1.5 + vec3(.012, .016, .016), torch);
+  lit = max(lit, torch);
 
   /* Au repos : les néons respirent, de rares fenêtres s'éteignent */
   float glow = smoothstep(.16, .6, light);
@@ -150,6 +148,7 @@ export function createPlate(gl: OGLRenderingContext, plate: Texture, relief: Tex
       uFlash: { value: 0 },
       uIsNarrow: { value: 0 },
       uHold: { value: 0 },
+      uTorch: { value: [0, 0, 0] },
     },
   });
   const mesh = new Mesh(gl, { geometry: new Triangle(gl), program });

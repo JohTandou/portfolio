@@ -84,3 +84,40 @@ vec3 shower(vec2 uv, float aspect) {
   return vec3(.30, .46, .46) * streak * step(.72, line) * .11;
 }
 `;
+
+/** Averse en plein air. Demande RANDOM, uTime et uResolution. */
+export const DOWNPOUR = /* glsl */ `
+/* Averse en plein air : trois rideaux, du plus lointain au plus proche */
+float downpour(vec2 pixel) {
+  float total = 0.;
+  for (int i = 0; i < 3; i++) {
+    float near = float(i) * .5;
+    vec2 p = pixel / uResolution.y;
+    p.x += p.y * (.035 + near * .02);
+    vec2 lane = vec2(p.x * mix(210., 74., near), p.y * mix(2.6, 1.05, near));
+    float column = floor(lane.x);
+    float trait = hash(vec2(column, near + 2.3));
+    lane.y -= uTime * mix(2.4, 2.9, near) * (.8 + trait * .4) - trait * 9.;
+    float drop = hash(vec2(column, floor(lane.y) + near * 31.));
+    float along = fract(lane.y);
+    float body = smoothstep(1. - mix(.16, .24, near), .97, along) * smoothstep(1., .985, along);
+    float slim = smoothstep(.5, .12, abs(fract(lane.x) - .5));
+    total += body * slim * step(.62, drop) * mix(.16, .34, near);
+  }
+  return total;
+}
+`;
+
+/** Impacts sur un sol mouillé. Demande hash(). */
+export const RIPPLE = /* glsl */ `
+/* Onde laissée par une goutte dans une case du sol */
+float ripple(vec2 cell, float time) {
+  vec2 id = floor(cell);
+  float seed = hash(id);
+  float cycle = time * (.55 + seed * .5) + seed * 7.;
+  float life = fract(cycle);
+  vec2 centre = (vec2(hash(id + floor(cycle)), hash(id + 9.1 + floor(cycle))) - .5) * .5;
+  float radius = length(fract(cell) - .5 - centre);
+  return smoothstep(.045, 0., abs(radius - life * .36)) * (1. - life);
+}
+`;

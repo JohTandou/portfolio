@@ -49,6 +49,7 @@
 :root, html {
   scroll-behavior: auto;
   scroll-padding-top: 80px;
+  scroll-padding-bottom: 6rem;
   background-color: var(--color-bg-deep);
 }
 

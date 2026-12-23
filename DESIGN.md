@@ -1,6 +1,6 @@
 # DESIGN.md : refonte du portfolio de Joh Tandou
 
-Statut : lot 1 livré (moteur, allumage, hero, navigation, plan). Lots 2 à 5 à venir.
+Statut : lots 1 à 4 livrés, toutes les sections et la 404 sont refaites. Lot 5 à venir (continuité, performance, accessibilité, retrait de l'effet le plus faible).
 
 ## 1. Brief
 
@@ -23,22 +23,22 @@ Constat fait sur les fichiers, qui structure toute la refonte :
 
 ### Mesures (build de production, `shoot.mjs` et `audit.mjs`)
 
-| Mesure | Avant | Cible | Lot 1 | Lot 2 | Lot 3 |
-|---|---|---|---|---|---|
-| LCP mobile bridé | 1 808 ms | < 2 500 ms | 1 936 ms | 2 008 ms | 2 020 ms |
-| CLS mobile | 0,037 | < 0,05 | 0,006 | 0 : la place du bouton de charge est réservée dès le premier affichage | 0 |
-| Premier écran stable, mobile | 10,7 s | < 4 s hors pluie ambiante | non mesurable : la pluie ne s'arrête jamais. Allumage plafonné à 2,6 s, testé | inchangé | inchangé |
-| Vidéo préchargée sans être affichée | 7,8 Mo | 0 | 0 | 0 | 0 |
-| JS (gzip) | 213 Ko | ≤ 230 Ko, dont WebGL différé | **267 Ko** : framer-motion cohabite avec GSAP jusqu'au lot 5 | **281 Ko** : scène du trajet et GSAP Flip en plus, framer-motion sort au lot 5 | **286 Ko** : second trajet, câblage, jeux et batterie en plus, framer-motion sort au lot 5 |
-| Violations axe sérieuses | 1 (carrousel inaccessible au clavier) | 0 | 0 | 0 | 0 |
-| Nœuds de contraste à vérifier | 185 | tous vérifiés | 361, texte sur image, lus sur captures pour le hero et la navigation | 240, texte sur image. Trois dossiers sur six mesurés au pixel : au moins 4,7:1 | Textes des quatre sections mesurés au pixel sur ordinateur, téléphone et mouvement réduit : aucun sous le seuil AA |
-| Textes cachés en mouvement réduit | 14 | 0 | 0 | 0 | 0 |
-| Cibles tactiles trop petites | 7, dont des points de 8 px | 0 | carrousels et liens de missions, refaits au lot 2 | 0 | 0 |
-| Tests unitaires | 316 / 316 | au vert | 332 / 332 | 333 / 333 | 357 / 357 |
-| E2E chromium (ordinateur + mobile) | 32 / 32 | au vert | 54 / 54 | 66 / 66 | 82 / 82 |
-| Critique externe | non notée | ≥ 8 partout | **7,7** à la 3e et dernière passe (7,0 puis 6,7 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées | **7,0** à la 3e et dernière passe (6,7 puis 7,0 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées | **7,3** à la 3e et dernière passe (7,3 puis 7,0 avant). Équipe 6, outils 8, langues 8, intérêts 7. Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées |
-| E2E webkit | non mesuré, navigateur absent | au vert | non mesuré, navigateur absent | non mesuré, navigateur absent | non mesuré, navigateur absent |
-| Lint | non configuré : `next lint` pose une question interactive | configuré et au vert | 0 erreur, 3 avertissements | 0 erreur | 0 erreur, 2 avertissements |
+| Mesure | Avant | Cible | Lot 1 | Lot 2 | Lot 3 | Lot 4 |
+|---|---|---|---|---|---|---|
+| LCP mobile bridé | 1 808 ms | < 2 500 ms | 1 936 ms | 2 008 ms | 2 020 ms | 1 952 ms (404 : 1 936 ms) |
+| CLS mobile | 0,037 | < 0,05 | 0,006 | 0 : la place du bouton de charge est réservée dès le premier affichage | 0 | 0 |
+| Premier écran stable, mobile | 10,7 s | < 4 s hors pluie ambiante | non mesurable : la pluie ne s'arrête jamais. Allumage plafonné à 2,6 s, testé | inchangé | inchangé | inchangé |
+| Vidéo préchargée sans être affichée | 7,8 Mo | 0 | 0 | 0 | 0 | 0 |
+| JS (gzip) | 213 Ko | ≤ 230 Ko, dont WebGL différé | **267 Ko** : framer-motion cohabite avec GSAP jusqu'au lot 5 | **281 Ko** : scène du trajet et GSAP Flip en plus, framer-motion sort au lot 5 | **286 Ko** : second trajet, câblage, jeux et batterie en plus, framer-motion sort au lot 5 | **285 Ko** : react-hook-form retiré, dernier trajet ajouté, framer-motion sort au lot 5 |
+| Violations axe sérieuses | 1 (carrousel inaccessible au clavier) | 0 | 0 | 0 | 0 | 0 |
+| Nœuds de contraste à vérifier | 185 | tous vérifiés | 361, texte sur image, lus sur captures pour le hero et la navigation | 240, texte sur image. Trois dossiers sur six mesurés au pixel : au moins 4,7:1 | Textes des quatre sections mesurés au pixel sur ordinateur, téléphone et mouvement réduit : aucun sous le seuil AA | Objectifs, contact, pied de page et 404 mesurés au pixel sur ordinateur, téléphone et mouvement réduit : aucun sous le seuil AA |
+| Textes cachés en mouvement réduit | 14 | 0 | 0 | 0 | 0 | 0 |
+| Cibles tactiles trop petites | 7, dont des points de 8 px | 0 | carrousels et liens de missions, refaits au lot 2 | 0 | 0 | 0 |
+| Tests unitaires | 316 / 316 | au vert | 332 / 332 | 333 / 333 | 357 / 357 | 379 / 379 |
+| E2E chromium (ordinateur + mobile) | 32 / 32 | au vert | 54 / 54 | 66 / 66 | 82 / 82 | 100 / 100 |
+| Critique externe | non notée | ≥ 8 partout | **7,7** à la 3e et dernière passe (7,0 puis 6,7 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées | **7,0** à la 3e et dernière passe (6,7 puis 7,0 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées | **7,3** à la 3e et dernière passe (7,3 puis 7,0 avant). Équipe 6, outils 8, langues 8, intérêts 7. Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées | **7,2** à la 3e et dernière passe (7,1 puis 7,0 avant). Objectifs 8, contact 8, 404 8, pied de page 7. Cible non atteinte |
+| E2E webkit | non mesuré, navigateur absent | au vert | non mesuré, navigateur absent | non mesuré, navigateur absent | non mesuré, navigateur absent | non mesuré, navigateur absent |
+| Lint | non configuré : `next lint` pose une question interactive | configuré et au vert | 0 erreur, 3 avertissements | 0 erreur | 0 erreur, 2 avertissements | 0 erreur, 2 avertissements |
 
 Seule erreur console : le script Vercel Analytics, absent hors Vercel. À isoler en local, pas à masquer.
 
@@ -329,7 +329,9 @@ Trois viseurs découpés dans **la même image** : « cadrer le réel, le couper
 │░░░░░░███░░░░░░░░░░░│▓ Plus loin               │  petit
 ```
 
-Même cadrage que le hero : la boucle se ferme. Les titres rétrécissent avec la distance, les textes restent à taille de lecture. Les trois manifestes sont visibles, sans modale.
+Même cadrage que le hero : la boucle se ferme. Les titres rétrécissent avec la distance, les textes restent à taille de lecture. Sans modale.
+
+**Livré (lot 4) : une vraie mise au point.** Au défilement, l'image fait le point sur la silhouette, puis sur les lampes de la passerelle, puis sur la ville. Le flou est calculé dans le shader, et les trois mots passent du net au flou avec l'image. Ces mots forment une bague : survol ou focus pour essayer une distance, clic pour y aller. Sur téléphone, en petite hauteur et en mouvement réduit, les trois échéances se suivent en clair.
 
 ### 10. Contact et pied de page
 
@@ -344,11 +346,17 @@ Même cadrage que le hero : la boucle se ferme. Les titres rétrécissent avec l
 │   Email   LinkedIn   GitHub            │
 ```
 
-L'antenne a trois anneaux et un socle, le formulaire quatre champs obligatoires : **chaque champ valide en allume un.** À l'envoi réussi, le faisceau part et **la pluie s'arrête**. En cas d'erreur, le message dit quoi faire et la saisie est conservée. Champs, validation et API inchangés.
+L'antenne a trois anneaux et un socle, le formulaire quatre champs obligatoires : **chaque champ valide en allume un.** À l'envoi réussi, le faisceau part et **la pluie s'arrête**. En cas d'erreur, le message dit quoi faire et la saisie est conservée. Champs, schéma de validation et API inchangés.
+
+**Livré (lot 4).** Chaque réponse valide agrandit aussi un abri autour de l'antenne : la pluie y éclate au lieu de tomber. L'envoi l'étend à toute la ville. Une erreur n'apparaît qu'après avoir quitté le champ ou à l'envoi, et le focus va au premier champ à corriger. Le schéma zod ne se charge qu'au premier focus.
+
+Pied de page : la caméra s'abaisse vers le toit mouillé, le nom s'y reflète, et le curseur y laisse des ondes. Retirés : la ligne de version et le point « Easter egg », un bouton qui ne faisait rien. Konami est intact.
 
 ### 404
 
 Image du hero, ville éteinte. « Secteur non trouvé. Le courant est coupé ici. » Le bouton « Rallumer et revenir » rallume la ville avant de revenir à l'accueil. Statut HTTP 404 réel.
+
+**Livré (lot 4).** Une lampe suit le curseur et révèle la ville ; sans souris, elle balaie seule. La barre de navigation affiche « Hors du plan ».
 
 ---
 
@@ -378,7 +386,8 @@ Image du hero, ville éteinte. « Secteur non trouvé. Le courant est coupé ici
 | Raccord par la vitre | 80 % d'écran | Un montant passe, les gouttes de la vitre réfractent le lieu suivant |
 | Entrée à l'abri | raccord 1 vers 2 | La pluie cesse de tomber et coule sur la vitre |
 | Sortie | raccord 7 vers 8 | Elle retombe, et percute les titres des lieux extérieurs |
-| Fin | envoi réussi, 2 s | La pluie ralentit et s'arrête |
+| Mise au point | trois paliers de défilement | Silhouette, passerelle, ville : l'image et les mots passent du net au flou ensemble |
+| Fin | envoi réussi, 2 s | Le faisceau part, l'abri s'étend à la ville, la pluie s'arrête |
 
 ### Architecture
 
@@ -389,6 +398,7 @@ app/engine/
   easing.ts     chute, réponse
   ride.ts       la conduite d'un trajet : cadre collant, caméra, relais, scène à la demande
   strip.ts      la bande des lieux : calcul pur, commun au DOM et au shader
+  beacon.ts     l'antenne du contact : étages, abri, faisceau
   reflex.ts, drums.ts   verdict du réflexe, boucle synthétisée
   fall.ts       chute des textes, partagée par toutes les sections
 app/scene/      chargé en différé, après le premier rendu du hero
@@ -398,9 +408,10 @@ app/scene/      chargé en différé, après le premier rendu du hero
   name.ts       le nom en miroir de la ville ; nameField.ts prépare ses arêtes
   pace.ts       palier adaptatif
   rig.ts        le canvas unique, prêté au lieu qui occupe l'écran
-  trip.ts       ce que les deux trajets partagent ; envoie une image par affichage
+  trip.ts       ce que les trois trajets partagent ; envoie une image par affichage
   voyage.ts     premier trajet : identité, expérience, missions
   passage.ts    second trajet : équipe, outils, langues, intérêts ; shader dans district.ts
+  finale.ts     troisième trajet : objectifs, contact, pied de page ; shader dans rooftop.ts
   chunks.ts     morceaux de shader communs
   glass.ts      gouttes et réfraction sur vitre, sol mouillé, lampes
   obstacles.ts  carte des impacts tirée des textes réels, refaite au redimensionnement

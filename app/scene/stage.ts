@@ -204,6 +204,12 @@ export async function createStage(parts: StageParts): Promise<Stage | null> {
     scenery.uRain.value = journey.rain;
     scenery.uFlash.value = flash;
     scenery.uHold.value = hold;
+    /* Sans curseur, la lampe balaie lentement la ville */
+    const held = Math.min(pointer.radius / POINTER_RADIUS, 1);
+    const sway = { x: width * (0.34 + 0.2 * Math.sin(elapsed * 0.5)), y: height * (0.36 + 0.08 * Math.sin(elapsed * 0.83)) };
+    scenery.uTorch.value = [
+      sway.x + (pointer.x - sway.x) * held, sway.y + (pointer.y - sway.y) * held, journey.torch,
+    ];
 
     const drops = dropCount(budget);
     const weather = rain.program.uniforms;

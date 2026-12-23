@@ -43,7 +43,7 @@ export function PlanDialog({ isOpen, currentIndex, onClose }: PlanDialogProps) {
     if (!dialog || !isOpen || !hasOpened) return;
     dialog.showModal();
     holdScroll(true);
-    setAimedIndex(currentIndex);
+    setAimedIndex(Math.max(currentIndex, 0));
     if (prefersStillness()) return;
     const entrance = gsap.timeline()
       .fromTo(dialog, { clipPath: "inset(0% 0% 100% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: FALL })

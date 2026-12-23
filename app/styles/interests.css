@@ -7,19 +7,11 @@
   align-items: start;
   padding: 24svh var(--gutter) 30svh;
 }
-/* La rue s'enfonce dans la nuit avant le lieu suivant */
-.interests::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 28svh;
-  background: linear-gradient(180deg, transparent, var(--color-bg-deep) 92%);
-  pointer-events: none;
-}
 .interests__veil {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent, rgb(10 14 20 / 0.62) 36svh);
+  /* Il se lève avant le relais : le dernier trajet reprend la rue sans voile */
+  background: linear-gradient(180deg, transparent, rgb(10 14 20 / 0.62) 36svh calc(100% - 34svh), transparent);
   pointer-events: none;
 }
 .interests__head { position: sticky; top: 24svh; }
@@ -146,11 +138,21 @@
 .pad[data-now="true"] { box-shadow: inset 0 0 0 4px var(--color-accent-1); translate: 0 3px; }
 .pad[data-now="true"]::before { filter: brightness(1.25); }
 .pad:active { translate: 0 2px; }
-@media (hover: hover) { .pad:hover { box-shadow: inset 0 0 0 3px var(--color-text-high); } }
+.pad::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(230 230 230 / 0.34);
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 0.3s var(--chute);
+}
+@media (hover: hover) {
+  .pad:hover { box-shadow: inset 0 0 0 3px var(--color-text-high); }
+  .pad:hover::after { clip-path: inset(0); }
+}
 
 @media (max-width: 899px), (max-aspect-ratio: 1/1) {
   .interests { display: block; padding-bottom: 5rem; }
-  .interests::after { display: none; }
   .interests__veil { display: none; }
   .interests__head { position: relative; top: 0; }
   .interests__title { font-size: clamp(2.75rem, 13vw, 5.5rem); }
@@ -177,5 +179,5 @@
 }
 /* Image fixe et nette : les légendes ont besoin d'un voile plus dense */
 @media (prefers-reduced-motion: reduce) {
-  .interests__veil { background: linear-gradient(180deg, transparent, rgb(10 14 20 / 0.82) 36svh); }
+  .interests__veil { background: linear-gradient(180deg, transparent, rgb(10 14 20 / 0.82) 36svh calc(100% - 34svh), transparent); }
 }

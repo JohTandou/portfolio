@@ -75,10 +75,21 @@ dialog { overscroll-behavior: contain; }
   translate: 0 2px;
 }
 
-/* ── Lien : le trait part du haut du mot, tombe, et tient sous la ligne ── */
+/* ── Lien : souligné au repos ; visé, une nappe tombe derrière le mot et tient ── */
 .link {
   position: relative;
+  isolation: isolate;
   display: inline-block;
+  color: var(--link, inherit);
+}
+.link::before {
+  content: "";
+  position: absolute;
+  inset: -0.1em -0.12em -0.15em;
+  z-index: -1;
+  background: var(--color-primary);
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0.4s var(--chute);
 }
 .link::after {
   content: "";
@@ -102,26 +113,30 @@ dialog { overscroll-behavior: contain; }
     clip-path: inset(0);
     animation: nappe 0.45s var(--chute);
   }
-  .link:hover::after,
-  :is(a, button):hover > .link::after {
-    translate: 0 3px;
-    scale: 1 1.5;
-    animation: trait 0.45s var(--chute);
+  .link:hover::before,
+  :is(a, button):hover > .link::before {
+    clip-path: inset(0);
+    animation: nappe 0.45s var(--chute);
   }
+  .link:hover::after,
+  :is(a, button):hover > .link::after { background: var(--color-primary); }
   .link:hover,
   :is(a, button):hover > .link {
-    color: var(--color-primary);
+    color: var(--color-bg-deep);
   }
 }
 .button:focus-visible::before {
   clip-path: inset(0);
   animation: nappe 0.45s var(--chute);
 }
-.link:focus-visible::after,
-:is(a, button):focus-visible > .link::after {
-  translate: 0 3px;
-  scale: 1 1.5;
-  animation: trait 0.45s var(--chute);
+.link:focus-visible,
+:is(a, button):focus-visible > .link {
+  color: var(--color-bg-deep);
+}
+.link:focus-visible::before,
+:is(a, button):focus-visible > .link::before {
+  clip-path: inset(0);
+  animation: nappe 0.45s var(--chute);
 }
 
 .skip-link {

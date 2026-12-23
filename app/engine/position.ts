@@ -6,6 +6,7 @@ import { NAV_OFFSET, registerPlugins } from "./clock";
 const ARRIVAL_LINE = 0.5;
 
 /** Suit la position dans le trajet : 0 = accueil, 9 = contact, et entre deux.
+ *  -1 hors du trajet.
  *  Les sommets sont mesurés une fois par mise en page, jamais au défilement. */
 export function watchPosition(onChange: (position: number, needsShelter: boolean) => void) {
   registerPlugins();
@@ -24,6 +25,11 @@ export function watchPosition(onChange: (position: number, needsShelter: boolean
   }
 
   function report(scroll: number) {
+    /* Page 404 : aucun de ces lieux n'existe ici */
+    if (!tops.some(Number.isFinite)) {
+      onChange(-1, true);
+      return;
+    }
     const line = scroll + window.innerHeight * ARRIVAL_LINE;
     let index = 0;
     while (index < tops.length - 1 && tops[index + 1] <= line) index += 1;

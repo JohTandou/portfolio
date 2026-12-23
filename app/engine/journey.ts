@@ -19,6 +19,8 @@ export const journey = {
   pan: 0,
   /** Éclair, de 0 à 1. */
   flash: 0,
+  /** Lampe torche de la page 404, de 0 à 1. */
+  torch: 0,
   /** Ce que la scène dessine et mesure réellement, jamais un chiffre décoratif. */
   measured: { drops: 0, fps: 0 },
 };
@@ -62,6 +64,30 @@ export const passage: TripState & {
   beat: 0,
   /** Les trois viseurs, en pixels dans la page. */
   lenses: [],
+};
+
+/** Dernier trajet : objectifs, contact, pied de page. Il part de la rue où le
+ *  deuxième s'arrête. */
+export const finale: TripState & {
+  horizon: number;
+  power: [number, number, number, number];
+  reach: number;
+  beam: number;
+  sink: number;
+} = {
+  place: 0,
+  approach: 0,
+  isCovering: false,
+  /** Distance de mise au point : 0 la silhouette, 1 les lampes, 2 la ville. */
+  horizon: 0,
+  /** Socle et anneaux de l'antenne, un par champ obligatoire, de 0 à 1. */
+  power: [0, 0, 0, 0],
+  /** Rayon de l'abri autour de l'antenne, en hauteurs d'image. */
+  reach: 0,
+  /** Émission du message : 0 avant, 1 une fois le faisceau parti. */
+  beam: 0,
+  /** La caméra s'abaisse vers le sol mouillé, de 0 à 1. */
+  sink: 0,
 };
 
 /** Course de chaque plan pendant le travelling. La silhouette reste solidaire de
