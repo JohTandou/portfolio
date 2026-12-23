@@ -1,174 +1,111 @@
 "use client";
 
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { BackgroundSection } from "../components/BackgroundSection";
-import { contactSchema, ContactFormData } from "../lib/contact";
-import { TerminalInput } from "../components/TerminalInput";
-import { TerminalSpinner } from "../components/TerminalSpinner";
-import { TerminalButton } from "../components/TerminalButton";
-import { DigitizeText } from "../components/DigitizeText";
-import { useReducedMotion } from "../providers/ReducedMotionProvider";
+import { useEffect, useRef } from "react";
+import { FormField } from "../components/FormField";
+import { travelToOffset } from "../engine/clock";
+import { useContactForm, type Field } from "../hooks/useContactForm";
 
-type SubmitStatus = "idle" | "sending" | "success" | "error";
+/* Contact : quatre réponses, quatre étages d'antenne. Chaque réponse valide
+   agrandit l'abri autour d'elle (app/engine/beacon.ts) ; l'envoi l'étend à
+   toute la ville et la pluie s'arrête. */
 
-/* Section contact immersive style terminal — formulaire avec validation Zod */
+interface FieldText {
+  name: Field;
+  label: string;
+  placeholder: string;
+  type?: "email";
+  autoComplete?: string;
+  rows?: number;
+  tier?: number;
+}
+
+const FIELDS: readonly FieldText[] = [
+  { name: "nom", label: "Votre nom", placeholder: "Camille Dupont", autoComplete: "name", tier: 1 },
+  { name: "email", label: "Votre email", placeholder: "camille@exemple.com", type: "email", autoComplete: "email", tier: 2 },
+  { name: "entreprise", label: "Votre entreprise", placeholder: "Mon entreprise", autoComplete: "organization" },
+  { name: "sujet", label: "Le sujet", placeholder: "Refonte d’un outil métier", tier: 3 },
+  { name: "message", label: "Votre message", placeholder: "Le besoin, le contexte, ce qui ne doit surtout pas tomber.", rows: 3, tier: 4 },
+];
+
+function progressText(count: number): string {
+  if (count === 4) return "L’abri est complet. Il n’attend plus que l’envoi.";
+  if (count === 0) return "Quatre réponses allument l’antenne et dressent l’abri.";
+  return count === 3 ? "Encore une réponse." : `Encore ${count === 1 ? "trois" : "deux"} réponses.`;
+}
+
 export function ContactTerminalSection() {
-  const { isReducedMotion } = useReducedMotion();
-  const [status, setStatus] = useState<SubmitStatus>("idle");
-  const [serverMessage, setServerMessage] = useState("");
+  const form = useContactForm();
+  const { status, values, tiers } = form;
+  const isSending = status === "sending";
+  const isSent = status === "success";
+  const sectionRef = useRef<HTMLElement>(null);
+  const receiptRef = useRef<HTMLHeadingElement>(null);
 
-  const {
-    register,
-    handleSubmit,
-    setError,
-    clearErrors,
-    reset,
-    formState: { errors },
-  } = useForm<ContactFormData>();
-
-  function validateField(name: keyof ContactFormData, value: string) {
-    const shape = contactSchema.shape[name];
-    const result = shape.safeParse(value);
-    if (!result.success) {
-      setError(name, { message: result.error.issues[0].message });
-    } else {
-      clearErrors(name);
-    }
-  }
-
-  async function onSubmit(data: ContactFormData) {
-    setStatus("sending");
-    setServerMessage("");
-
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-
-      const json = await res.json();
-
-      if (res.status === 429) {
-        setStatus("error");
-        setServerMessage("Trop de tentatives. Réessayez plus tard.");
-        return;
-      }
-
-      if (!json.success) {
-        setStatus("error");
-        setServerMessage(json.message || "Une erreur est survenue.");
-        return;
-      }
-
-      setStatus("success");
-    } catch {
-      setStatus("error");
-      setServerMessage("Erreur réseau. Vérifiez votre connexion.");
-    }
-  }
+  useEffect(() => {
+    /* Le bouton cliqué vient de disparaître : le focus va au message qui le remplace */
+    if (!isSent || !receiptRef.current) return;
+    receiptRef.current.focus({ preventScroll: true });
+    /* Sur téléphone, on a envoyé depuis le bas du formulaire : on remonte
+       voir l'antenne partir et lire la réponse */
+    const top = sectionRef.current!.getBoundingClientRect().top;
+    if (top < -window.innerHeight * 0.1) travelToOffset(top + window.scrollY);
+  }, [isSent]);
 
   return (
-    <BackgroundSection id="contact" backgroundImage="/backgrounds/contact.jpg" contentPosition="left">
-    <div className="relative w-full px-6 pt-12 pb-8 md:pt-12 md:pb-8 md:px-12 lg:px-20">
-      <div className="glass-panel p-8 mx-auto max-w-2xl overflow-hidden">
-        <h2 className="mb-6 md:mb-12 font-terminal text-xl tracking-wider md:text-3xl md:tracking-widest text-[var(--color-primary)]">
-          ÉTABLIR_UNE_CONNEXION
-        </h2>
+    <section ref={sectionRef} id="contact" className="contact" aria-labelledby="contact-title">
+      <div className="contact__wall">
+        <h2 id="contact-title" className="contact__title" data-fall="lines">Dites-moi ce qui doit tenir.</h2>
 
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col gap-4 md:gap-8 pt-4 md:pt-8"
-          aria-live="polite"
-          aria-busy={status === "sending"}
-          noValidate
-        >
-          <TerminalInput
-            label="nom"
-            placeholder="Dupont"
-            error={errors.nom?.message}
-            {...register("nom", {
-              onChange: (e) => validateField("nom", e.target.value),
-            })}
-          />
-
-          <TerminalInput
-            label="email"
-            type="email"
-            placeholder="jean@exemple.com"
-            error={errors.email?.message}
-            {...register("email", {
-              onChange: (e) => validateField("email", e.target.value),
-            })}
-          />
-
-          <TerminalInput
-            label="entreprise (optionnel)"
-            placeholder="Mon entreprise"
-            error={errors.entreprise?.message}
-            {...register("entreprise", {
-              onChange: (e) => validateField("entreprise", e.target.value),
-            })}
-          />
-
-          <TerminalInput
-            label="sujet"
-            placeholder="Mon projet web"
-            error={errors.sujet?.message}
-            {...register("sujet", {
-              onChange: (e) => validateField("sujet", e.target.value),
-            })}
-          />
-
-          <TerminalInput
-            label="message"
-            isTextarea
-            rows={5}
-            placeholder="Décrivez votre besoin en quelques lignes..."
-            error={errors.message?.message}
-            {...register("message", {
-              onChange: (e) => validateField("message", e.target.value),
-            })}
-          />
-
-          <div className="flex items-center gap-4">
-            <TerminalButton
-              type="submit"
-              disabled={status === "sending"}
-              className="w-full md:w-auto"
-            >
-              {status === "sending" ? (
-                <span className="flex items-center gap-3">
-                  <TerminalSpinner />
-                  ENVOI_EN_COURS...
-                </span>
-              ) : (
-                "TRANSMETTRE"
-              )}
-            </TerminalButton>
-          </div>
-
-          {status === "success" && (
-            <div className="flex flex-col gap-2 font-mono">
-              <p className="text-green-400">[MESSAGE_TRANSMIS]</p>
-              <p className="text-[var(--color-text-high)]">
-                <DigitizeText
-                  text="Connexion établie avec succès."
-                  onComplete={() => setTimeout(reset, 3000)}
-                />
-              </p>
-            </div>
-          )}
-
-          {status === "error" && (
-            <p className="font-mono text-sm text-[var(--color-accent-2)] break-words" role="alert">
-              [ÉCHEC] {serverMessage}
+        {isSent ? (
+          <div className="receipt">
+            <p className="receipt__code">Message transmis</p>
+            <h3 ref={receiptRef} tabIndex={-1} className="receipt__title">La pluie s’arrête.</h3>
+            <p className="receipt__text">
+              Merci {values.nom}. Votre message est arrivé, je vous répondrai à <strong>{values.email}</strong>.
             </p>
-          )}
-        </form>
+            <button type="button" className="receipt__again" onClick={form.restart}>
+              <span className="link">Écrire un autre message</span>
+            </button>
+          </div>
+        ) : (
+          <form
+            ref={form.formRef}
+            className="contact__form"
+            noValidate
+            aria-busy={isSending}
+            onFocus={() => { void form.warmUp().catch(() => undefined); }}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void form.send();
+            }}
+          >
+            {FIELDS.map(({ name, ...field }) => (
+              <FormField
+                key={name}
+                {...field}
+                name={name}
+                value={values[name]}
+                error={form.errorOf(name)}
+                isValid={form.isValid(name)}
+                isDisabled={isSending}
+                onChange={(value) => form.change(name, value)}
+                onLeave={(value) => form.leave(name, value)}
+              />
+            ))}
+            <div className="contact__send">
+              <button type="submit" className="button" aria-disabled={isSending}>
+                <span>{isSending ? "Transmission en cours" : "Transmettre à Joh"}</span>
+              </button>
+              <p className="contact__progress">{progressText(tiers.filter(Boolean).length)}</p>
+            </div>
+            <p className="contact__failure" role="alert">{status === "error" ? form.failure : ""}</p>
+          </form>
+        )}
+
+        <p className="contact__direct">
+          Ou directement&nbsp;: <a className="link" href="mailto:johtandou@gmail.com">johtandou@gmail.com</a>
+        </p>
       </div>
-    </div>
-    </BackgroundSection>
+    </section>
   );
 }

@@ -104,3 +104,6 @@ pnpm-debug.log*
 .orchestrator-*.log
 .e2e-supabase-handoff.json
 # <<< swarm-orchestrator-artifacts <<<
+
+# Captures de contrôle visuel
+.shots/

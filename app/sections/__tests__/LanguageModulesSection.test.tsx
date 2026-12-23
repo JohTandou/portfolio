@@ -1,106 +1,43 @@
-import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { createRoot } from 'react-dom/client';
-import { LanguageModulesSection } from '../LanguageModulesSection';
-import { act } from 'react';
+import { act } from "react";
+import { describe, expect, it } from "vitest";
+import { COPY } from "@/lib/copy";
+import { render } from "@/lib/testing/render";
+import { LanguageModulesSection } from "@/sections/LanguageModulesSection";
 
-// Mock framer-motion
-vi.mock('framer-motion', () => ({
-  motion: {
-    div: ({ children, ...props }: any) => {
-      const { initial, whileInView, viewport, transition, variants, ...rest } = props;
-      return <div {...rest}>{children}</div>;
-    },
-    h2: ({ children, ...props }: any) => {
-      const { initial, whileInView, viewport, transition, ...rest } = props;
-      return <h2 {...rest}>{children}</h2>;
-    },
-    p: ({ children, ...props }: any) => {
-      const { initial, whileInView, viewport, transition, ...rest } = props;
-      return <p {...rest}>{children}</p>;
-    },
-  },
-  useInView: () => true,
-}));
+const renderSection = () => render(<LanguageModulesSection />).querySelector<HTMLElement>("#languages")!;
+const line = (section: HTMLElement, lang: string) => section.querySelector<HTMLElement>(`.tongue[data-lang="${lang}"]`)!;
 
-// Mock SectionWrapper
-vi.mock('../../components/SectionWrapper', () => ({
-  SectionWrapper: ({ children }: any) => <div>{children}</div>,
-}));
-
-// Mock BackgroundSection
-vi.mock('../../components/BackgroundSection', () => ({
-  BackgroundSection: ({ children }: any) => <div>{children}</div>,
-}));
-
-// Mock ReducedMotionProvider
-vi.mock('../../providers/ReducedMotionProvider', () => ({
-  useReducedMotion: () => ({ isReducedMotion: true }),
-}));
-
-describe('LanguageModulesSection', () => {
-  it('should render the section title', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<LanguageModulesSection />);
-    });
-
-    expect(container.textContent).toContain('MODULES LINGUISTIQUES');
+describe("LanguageModulesSection", () => {
+  it("annonce son sujet", () => {
+    const section = renderSection();
+    expect(section.querySelector("h2")?.textContent).toBe("La même phrase, trois langues.");
+    expect(section.textContent).toContain(COPY.languageModulesSubtitle);
   });
 
-  it('should render the subtitle from the copy system', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<LanguageModulesSection />);
-    });
-
-    // Sous-chaîne distinctive du sous-titre public
-    expect(container.textContent).toContain('contextes professionnels');
+  it.each([
+    ["fr", "Je construis des applications", "qui résistent au réel.", ["Français", "Langue maternelle"]],
+    ["en", "I build applications", "that hold up in the real world.", ["Anglais", "C1", "TOEIC 840/990", "ILSC", "Montréal", "2023"]],
+    ["es", "Construyo aplicaciones", "que resisten la realidad.", ["Espagnol", "B1"]],
+  ])("dit la phrase en %s, prononçable, avec son niveau et ses preuves", (lang, start, end, facts) => {
+    const item = line(renderSection(), lang);
+    const phrase = item.querySelector<HTMLElement>(".tongue__phrase")!;
+    expect(phrase.lang).toBe(lang);
+    expect(phrase.textContent).toContain(start);
+    expect(phrase.textContent).toContain(end);
+    facts.forEach((fact) => expect(item.textContent).toContain(fact));
   });
 
-  it('should render FR, EN, and ES language modules', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<LanguageModulesSection />);
-    });
-
-    expect(container.textContent).toContain('FR');
-    expect(container.textContent).toContain('EN');
-    expect(container.textContent).toContain('ES');
+  it("éclaire ensemble les morceaux qui se répondent", () => {
+    const section = renderSection();
+    const part = line(section, "en").querySelectorAll(".tongue__part")[2];
+    /* jsdom n'a pas de PointerEvent : React lit seulement ces champs */
+    const event = Object.assign(new MouseEvent("pointerover", { bubbles: true }), { pointerType: "mouse" });
+    act(() => { part.dispatchEvent(event); });
+    const lit = [...section.querySelectorAll('[data-lit="true"]')].map((piece) => piece.textContent);
+    expect(lit).toEqual(["qui résistent", "that hold up", "que resisten"]);
   });
 
-  it('should render language names and levels', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<LanguageModulesSection />);
-    });
-
-    expect(container.textContent).toContain('FRANÇAIS');
-    expect(container.textContent).toContain('ANGLAIS');
-    expect(container.textContent).toContain('ESPAGNOL');
-    expect(container.textContent).toContain('NATIVE');
-    expect(container.textContent).toContain('C1');
-    expect(container.textContent).toContain('B1');
-  });
-
-  it('should render detail lines for each language', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<LanguageModulesSection />);
-    });
-
-    expect(container.textContent).toContain('TOEIC');
-    expect(container.textContent).toContain('ILSC');
-    expect(container.textContent).toContain('Montréal');
-    expect(container.textContent).toContain('CORE');
-    expect(container.textContent).toContain('ADVANCED');
-    expect(container.textContent).toContain('INTERMEDIATE');
-    // Année des certifications EN (TOEIC / C1 Advanced English)
-    expect(container.textContent).toContain('2023');
+  it("ne note aucune langue en pourcentage", () => {
+    expect(renderSection().textContent).not.toContain("%");
   });
 });

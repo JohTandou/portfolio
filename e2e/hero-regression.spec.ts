@@ -8,7 +8,7 @@ import { test, expect } from "@playwright/test";
 /* ── Helpers ─────────────────────────────────────────────────────── */
 
 /** Injecte localStorage visited=true avant toute navigation pour
- *  éviter la BootSequence (le check est fait au montage du composant). */
+ *  éviter l'allumage (le script d'en-tête lit cette clé avant le premier rendu). */
 function skipBootScript(): string {
   return `localStorage.setItem("visited", "true");`;
 }
@@ -18,8 +18,7 @@ function skipBootScript(): string {
 async function waitForHeroReady(page: import("@playwright/test").Page) {
   const hero = page.locator("#hero");
   await hero.waitFor({ state: "attached", timeout: 10000 });
-  // Laisser les animations framer-motion stagger (containerVariants
-  // delayChildren: 0.3s + stagger 0.1s × ~7 éléments ≈ 1s)
+  // Laisser les textes du hero finir de tomber en place
   await page.waitForTimeout(1500);
 }
 

@@ -1,145 +1,105 @@
 "use client";
 
-import { useRef } from "react";
-import { motion, useInView } from "framer-motion";
-import { BackgroundSection } from "../components/BackgroundSection";
-import { SectionWrapper } from "../components/SectionWrapper";
-import { useReducedMotion } from "../providers/ReducedMotionProvider";
+import { useEffect, useRef, useState } from "react";
+import { gsap } from "gsap";
 import { COPY } from "../lib/copy";
 
-const LANGUAGES = [
+/* Langues : la même phrase, trois fois.
+   L'épaisseur des lettres suit le niveau. Les morceaux qui se répondent
+   s'éclairent ensemble : on voit que la traduction est comprise, pas récitée. */
+
+interface Phrase {
+  lang: string;
+  name: string;
+  level: string;
+  proofs: readonly string[];
+  /** Les quatre morceaux se correspondent d'une langue à l'autre. */
+  parts: readonly [string, string, string, string];
+  /** Morceau après lequel la phrase passe à la ligne. */
+  breakAfter: number;
+}
+
+const PHRASES: readonly Phrase[] = [
   {
-    code: "FR",
-    name: "FRANÇAIS — NATIVE",
-    details: ["Origin : France", "Status : INSTALLED · v1.0 · CORE"],
+    lang: "fr", name: "Français", level: "Langue maternelle", proofs: [],
+    parts: ["Je construis", "des applications", "qui résistent", "au réel."], breakAfter: 1,
   },
   {
-    code: "EN",
-    name: "ANGLAIS — C1",
-    details: [
-      "TOEIC 840/990 — 2023",
-      "Certificat : C1 Advanced English Certificate — ILSC Education Group · Montréal, Canada — 2023",
-      "Status : INSTALLED · v2.4 · ADVANCED",
-    ],
+    lang: "en", name: "Anglais", level: "C1, avancé",
+    proofs: ["TOEIC 840/990, 2023", "C1 Advanced English Certificate, ILSC Education Group, Montréal, Canada, 2023"],
+    parts: ["I build", "applications", "that hold up", "in the real world."], breakAfter: 1,
   },
   {
-    code: "ES",
-    name: "ESPAGNOL — B1",
-    details: [
-      "Niveau : intermédiaire (B1)",
-      "Status : INSTALLED · v1.0 · INTERMEDIATE",
-    ],
+    lang: "es", name: "Espagnol", level: "B1, intermédiaire", proofs: [],
+    parts: ["Construyo", "aplicaciones", "que resisten", "la realidad."], breakAfter: 1,
   },
 ];
 
-/* Modules linguistiques — langues parlées et niveaux */
+/** Au repos, la lecture avance d'un morceau à ce rythme. */
+const READING_PACE = 1.7;
+
 export function LanguageModulesSection() {
-  const { isReducedMotion } = useReducedMotion();
-  const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-50px" });
+  const sectionRef = useRef<HTMLElement>(null);
+  /** null : toute la phrase est éclairée. */
+  const [spoken, setSpoken] = useState<number | null>(null);
+  const [aimed, setAimed] = useState<number | null>(null);
+  const isAimed = aimed !== null;
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || isAimed || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let next: gsap.core.Tween | null = null;
+    const advance = () => {
+      /* Quatre morceaux, puis la phrase entière */
+      setSpoken((current) => (current === null ? 0 : current === 3 ? null : current + 1));
+      next = gsap.delayedCall(READING_PACE, advance);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      next?.kill();
+      next = entry.isIntersecting ? gsap.delayedCall(READING_PACE, advance) : null;
+    }, { threshold: 0.35 });
+    observer.observe(section);
+    return () => {
+      observer.disconnect();
+      next?.kill();
+    };
+  }, [isAimed]);
+
+  const active = aimed ?? spoken;
 
   return (
-    <BackgroundSection id="languages" backgroundImage="/backgrounds/languages.jpg" contentPosition="right">
-    <SectionWrapper>
-      <div ref={ref} className="flex w-full flex-col gap-12">
-        {/* Titre et sous-titre */}
-        <div className="flex flex-col gap-3">
-          <motion.h2
-            className="font-display font-bold tracking-tighter whitespace-nowrap"
-            style={{
-              fontSize: "clamp(2rem, 4.5vw, 4rem)",
-              color: "var(--color-text-high)",
-            }}
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-50px" }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          >
-            MODULES LINGUISTIQUES
-          </motion.h2>
-          <motion.p
-            className="font-mono text-sm"
-            style={{ color: "var(--color-text-mid)" }}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-50px" }}
-            transition={{
-              duration: 0.5,
-              delay: 0.1,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-          >
-            {COPY.languageModulesSubtitle}
-          </motion.p>
-        </div>
-
-        {/* Liste des modules */}
-        <div className="flex flex-col">
-          {LANGUAGES.map((lang, index) => {
-            const delay = index * 0.2;
-            return (
-              <div
-                key={lang.code}
-                className="glass-card p-6 mb-4 relative flex flex-col gap-3 overflow-hidden"
-              >
-                {/* Effet boot scan — trait vertical cyan */}
-                {!isReducedMotion && (
-                  <div
-                    className="pointer-events-none absolute inset-y-0 left-0 w-0.5"
-                    style={{
-                      backgroundColor: "var(--color-accent-1)",
-                      opacity: isInView ? 1 : 0,
-                      animation: isInView
-                        ? `scanSweep 400ms ease-out ${delay}s forwards`
-                        : "none",
-                    }}
-                  />
-                )}
-
-                {/* Code langue */}
-                <span
-                  className="font-mono text-xs uppercase tracking-widest"
-                  style={{ color: "var(--color-text-dim)" }}
-                >
-                  {lang.code}
-                </span>
-
-                {/* Nom complet avec hover magenta */}
-                <span
-                  className="font-display text-2xl font-bold transition-all duration-200 md:text-3xl"
-                  style={{ color: "var(--color-text-high)" }}
-                  onMouseEnter={(e) => {
-                    const target = e.currentTarget;
-                    target.style.color = "var(--color-accent-3)";
-                    target.style.textShadow = "0 0 12px var(--color-accent-3)";
-                  }}
-                  onMouseLeave={(e) => {
-                    const target = e.currentTarget;
-                    target.style.color = "var(--color-text-high)";
-                    target.style.textShadow = "none";
-                  }}
-                >
-                  {lang.name}
-                </span>
-
-                {/* Détails — sans jauges ni pourcentages */}
-                <div className="flex flex-col gap-1">
-                  {lang.details.map((detail) => (
-                    <span
-                      key={detail}
-                      className="font-mono text-xs"
-                      style={{ color: "var(--color-text-dim)" }}
-                    >
-                      {detail}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+    <section ref={sectionRef} id="languages" className="tongues" aria-labelledby="languages-title" data-reading={active !== null}>
+      <div className="tongues__head">
+        <h2 id="languages-title" className="tongues__title" data-fall="lines">La même phrase, trois langues.</h2>
+        <p className="tongues__intro" data-fall="lines">
+          {COPY.languageModulesSubtitle} L’épaisseur des lettres suit mon niveau.
+        </p>
       </div>
-    </SectionWrapper>
-    </BackgroundSection>
+      <ul className="tongues__list" onPointerLeave={() => setAimed(null)}>
+        {PHRASES.map(({ lang, name, level, proofs, parts, breakAfter }) => (
+          <li key={lang} className="tongue" data-lang={lang}>
+            <p className="tongue__phrase" lang={lang} data-fall="block">
+              {parts.map((part, index) => (
+                <span key={part}>
+                  <span
+                    className="tongue__part"
+                    data-lit={active === index}
+                    onPointerEnter={(event) => event.pointerType === "mouse" && setAimed(index)}
+                  >
+                    {part}
+                  </span>
+                  {index === breakAfter ? <br /> : " "}
+                </span>
+              ))}
+            </p>
+            <div className="tongue__level">
+              <h3>{name}</h3>
+              <p>{level}</p>
+              {proofs.map((proof) => <p key={proof} className="tongue__proof">{proof}</p>)}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

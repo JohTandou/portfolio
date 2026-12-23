@@ -29,4 +29,25 @@ describe('ReducedMotionProvider', () => {
     
     expect(contextValue.isReducedMotion).toBe(false);
   });
+
+  it('suit la préférence du système', () => {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }) as unknown as typeof window.matchMedia;
+    let contextValue: any;
+    const TestComponent = () => {
+      contextValue = useReducedMotion();
+      return null;
+    };
+    const root = createRoot(document.createElement('div'));
+    act(() => {
+      root.render(<ReducedMotionProvider><TestComponent /></ReducedMotionProvider>);
+    });
+    expect(contextValue.isReducedMotion).toBe(true);
+    expect(document.documentElement.classList.contains('reduced-motion')).toBe(true);
+    act(() => root.unmount());
+    document.documentElement.classList.remove('reduced-motion');
+    window.matchMedia = original;
+  });
 });

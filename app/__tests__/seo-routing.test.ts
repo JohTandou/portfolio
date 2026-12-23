@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeAll } from "vitest";
 
 /* ============================================================
    Tests SEO & Routage — Vérifie les métadonnées, le sitemap,
@@ -12,6 +12,9 @@ vi.mock("next/font/google", () => ({
   VT323: () => ({ variable: "--font-vt323" }),
 }));
 
+/* ---- Mock pour next/font/local (Satoshi, servie par le site) ---- */
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "--font-satoshi" }) }));
+
 /* ---- Mock pour next/image (utilisé dans Navigation) ---- */
 vi.mock("next/image", () => ({
   default: (props: Record<string, unknown>) => null,
@@ -21,10 +24,24 @@ vi.mock("next/image", () => ({
 /* 1. Métadonnées du root layout (/)                                   */
 /* ------------------------------------------------------------------ */
 describe("Root layout metadata (/)", () => {
+  /* Le premier chargement compile tout le layout : à froid, il dépasse le délai
+     d'un test, alors qu'il ne mesure rien */
+  beforeAll(async () => { await import("../layout"); }, 30_000);
+
   it("should have the correct public title", async () => {
     const { metadata } = await import("../layout");
     const title = metadata.title as { default: string; template: string };
     expect(title.default).toBe("Joh Tandou — Software Engineer Java & Full-Stack");
+  });
+
+  it("la description tient dans un résultat de recherche et décrit la même page partout", async () => {
+    const { metadata } = await import("../layout");
+    const description = metadata.description ?? "";
+    expect(description).toContain("Joh Tandou");
+    expect(description.length).toBeGreaterThanOrEqual(50);
+    expect(description.length).toBeLessThanOrEqual(160);
+    expect(metadata.openGraph?.description).toBe(description);
+    expect(metadata.twitter?.description).toBe(description);
   });
 
   it("should NOT contain Genève/Suisse references in description", async () => {
@@ -185,18 +202,11 @@ describe("Navigation — no /1 link", () => {
   });
 
   it("should contain only internal anchor targets", async () => {
-    const fs = await import("fs");
-    const path = await import("path");
-    const filePath = path.resolve(__dirname, "../components/Navigation.tsx");
-    const source = fs.readFileSync(filePath, "utf-8");
-
-    /* Les targets sont définis comme target: "identity", target: "experience", etc.
-       On vérifie leur présence dans le source. */
-    expect(source).toContain('target: "identity"');
-    expect(source).toContain('target: "experience"');
-    expect(source).toContain('target: "tech-arsenal"');
-    expect(source).toContain('target: "missions"');
-    expect(source).toContain('target: "contact"');
+    /* La navigation tire tous ses liens de PLACES, sous la forme `#${id}` */
+    const { PLACES } = await import("../lib/places");
+    const ids = PLACES.map(({ id }) => id);
+    expect(ids).toEqual(expect.arrayContaining(["identity", "experience", "tech-arsenal", "missions", "contact"]));
+    ids.forEach((id) => expect(id).toMatch(/^[a-z-]+$/));
   });
 });
 
@@ -274,7 +284,7 @@ describe("Cross-check: no Geneva leak on public route", () => {
 
     /* Vérifie que buildSeoGraph est bien importé et utilisé */
     expect(source).toContain("buildSeoGraph(");
-    expect(source).toContain('import { buildSeoGraph } from "./lib/seo"');
+    expect(source).toMatch(/import \{[^}]*\bbuildSeoGraph\b[^}]*\} from "\.\/lib\/seo"/);
   });
 
   it("root layout JSON-LD must NOT contain hardcoded address or alumniOf", async () => {

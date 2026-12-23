@@ -25,7 +25,8 @@ export function useAudioPlayer(): AudioPlayerState {
   useEffect(() => {
     const audio = new Audio(AUDIO_SRC);
     audio.loop = true;
-    audio.preload = "auto";
+    /* 3 Mo : téléchargés seulement si le visiteur active le son */
+    audio.preload = "none";
     audioRef.current = audio;
 
     return () => {

@@ -1,127 +1,129 @@
-import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createRoot } from 'react-dom/client';
-import { MissionsArchiveSection } from '../MissionsArchiveSection';
-import { act } from 'react';
-import { DESKTOP_CARD_WIDTH } from '../../lib/constants';
+import { act } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MISSIONS_DATA } from "@/lib/missions";
+import { render } from "@/lib/testing/render";
+import { MissionsArchiveSection } from "@/sections/MissionsArchiveSection";
 
-// ── Mocks ─────────────────────────────────────────────────────────
-vi.mock('../components/BackgroundSection', () => ({
-  BackgroundSection: ({ children, id }: any) => (
-    <section id={id}>{children}</section>
-  ),
-}));
+const originalMatchMedia = window.matchMedia;
 
-vi.mock('../providers/ReducedMotionProvider', () => ({
-  useReducedMotion: () => ({ isReducedMotion: true, toggleReducedMotion: () => {} }),
-}));
+beforeEach(() => {
+  /* Mouvement réduit : ouverture immédiate, on teste le comportement */
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes("reduced-motion"), media: query,
+    addListener: vi.fn(), removeListener: vi.fn(),
+    addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+  window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+  Element.prototype.scrollIntoView = vi.fn();
+  /* jsdom ne sait pas ouvrir un <dialog> */
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
+  history.replaceState(null, "", "/");
+});
+afterEach(() => { window.matchMedia = originalMatchMedia; });
 
-vi.mock('../../hooks/useMediaQuery', () => ({
-  useMediaQuery: () => false,
-}));
+const dialog = () => document.querySelector<HTMLDialogElement>("dialog.dossier")!;
+const sheet = () => [...dialog().querySelectorAll("article")].filter((article) => !article.hidden);
+const linkTo = (id: string) =>
+  document.querySelector<HTMLAnchorElement>(`section > :not(dialog) a[href="#mission-${id}"]`)!;
+const click = (element: Element, init: MouseEventInit = {}) => {
+  const event = new MouseEvent("click", { bubbles: true, cancelable: true, ...init });
+  act(() => { element.dispatchEvent(event); });
+  return event;
+};
 
-vi.mock('framer-motion', () => ({
-  motion: {
-    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-    h2: ({ children, ...props }: any) => <h2 {...props}>{children}</h2>,
-    p: ({ children, ...props }: any) => <p {...props}>{children}</p>,
-  },
-  AnimatePresence: ({ children }: any) => <>{children}</>,
-}));
-
-// ── Tests ─────────────────────────────────────────────────────────
-describe('MissionsArchiveSection', () => {
-  const scrollToMock = vi.fn();
-  const scrollByMock = vi.fn();
-
-  beforeEach(() => {
-    // jsdom n'implémente pas le scroll programmatique : on le stubbe pour
-    // pouvoir vérifier les appels de recentrage.
-    HTMLElement.prototype.scrollTo = scrollToMock as unknown as typeof HTMLElement.prototype.scrollTo;
-    HTMLElement.prototype.scrollBy = scrollByMock as unknown as typeof HTMLElement.prototype.scrollBy;
-    scrollToMock.mockClear();
-    scrollByMock.mockClear();
+describe("MissionsArchiveSection", () => {
+  it("met TopSeeker en tête, puis les cinq autres projets", () => {
+    const host = render(<MissionsArchiveSection />);
+    expect(host.querySelector(".missions__name")?.textContent).toBe("TopSeeker");
+    const names = [...host.querySelectorAll(".index__name")].map((name) => name.textContent);
+    expect(names).toEqual(MISSIONS_DATA.slice(1).map(({ name }) => name));
+    /* Chaque projet dit ce qu'il fait sans qu'on ouvre son dossier */
+    const pitches = [...host.querySelectorAll(".missions__pitch, .index__pitch")].map((pitch) => pitch.textContent);
+    expect(pitches).toEqual(MISSIONS_DATA.map(({ pitch }) => pitch));
   });
 
-  const render = () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<MissionsArchiveSection />);
-    });
-    return container;
-  };
-
-  it('devrait afficher le titre MISSIONS_ARCHIVE et les codenames des 6 missions (TOPSEEKER, SCRIPTURA, AGENT_SWARM, USEFOOD, STRATEGY_AI, PUCK_COLLECTOR)', () => {
-    const container = render();
-
-    // Titre principal
-    expect(container.textContent).toContain('MISSIONS_ARCHIVE');
-
-    // Tous les codenames de MISSIONS_DATA
-    expect(container.textContent).toContain('TOPSEEKER');
-    expect(container.textContent).toContain('SCRIPTURA');
-    expect(container.textContent).toContain('AGENT_SWARM');
-    expect(container.textContent).toContain('USEFOOD');
-    expect(container.textContent).toContain('STRATEGY_AI');
-    expect(container.textContent).toContain('PUCK_COLLECTOR');
+  it("dessine un plan propre à chaque mission", () => {
+    const plans = [...render(<MissionsArchiveSection />).querySelectorAll(".projector__plan")];
+    expect(plans).toHaveLength(MISSIONS_DATA.length);
+    expect(plans.every((plan) => plan.querySelector("svg"))).toBe(true);
+    expect(new Set(plans.map((plan) => plan.innerHTML)).size).toBe(MISSIONS_DATA.length);
   });
 
-  it('devrait afficher les flèches de navigation sur desktop (conteneur sans md:hidden)', () => {
-    const container = render();
-
-    const prev = container.querySelector('[aria-label="Mission précédente"]');
-    const next = container.querySelector('[aria-label="Mission suivante"]');
-    expect(prev).not.toBeNull();
-    expect(next).not.toBeNull();
-
-    const nav = prev!.parentElement;
-    expect(nav?.className).not.toContain('md:hidden');
-    expect(nav?.className).toContain('mt-8');
+  it("projette le plan de la ligne qui reçoit le focus", () => {
+    const host = render(<MissionsArchiveSection />);
+    act(() => linkTo("puck-collector").focus());
+    expect(host.querySelector('[data-active="true"]')?.getAttribute("data-flip-id")).toBe("plan-puck-collector");
   });
 
-  it('devrait recentrer via scrollTo au clic sur un dot', () => {
-    const container = render();
+  it("ouvre le dossier demandé, seul, à une adresse partageable", () => {
+    render(<MissionsArchiveSection />);
+    click(linkTo("zero-waste"));
+    expect(dialog().open).toBe(true);
+    expect(location.hash).toBe("#mission-zero-waste");
+    expect(sheet()).toHaveLength(1);
+    expect(sheet()[0].querySelector("h2")?.textContent).toBe("UseFood");
+  });
 
-    const dots = container.querySelectorAll('[aria-label^="Aller à la mission"]');
-    act(() => {
-      (dots[1] as HTMLButtonElement).click();
-    });
-
-    expect(scrollToMock).toHaveBeenCalledWith({
-      left: DESKTOP_CARD_WIDTH + 24,
-      behavior: 'smooth',
+  it("montre tous les faits et tous les liens de chaque dossier", () => {
+    render(<MissionsArchiveSection />);
+    MISSIONS_DATA.forEach((mission) => {
+      const article = document.querySelector(`#dossier-${mission.id}`)!.closest("article")!;
+      /* Une réalisation titrée s'affiche en liste : chaque élément doit y être */
+      const built = mission.chapters ? mission.objectives.flatMap((line) => line.split(", ")) : mission.objectives;
+      if (mission.chapters) expect(mission.chapters).toHaveLength(mission.objectives.length);
+      [mission.briefing, ...built, ...mission.arsenal].forEach((fact) =>
+        expect(article.textContent).toContain(fact),
+      );
+      mission.access.forEach(({ url }) => {
+        const link = article.querySelector<HTMLAnchorElement>(`a[href="${url}"]`);
+        expect(link?.target).toBe("_blank");
+        expect(link?.rel).toBe("noopener noreferrer");
+      });
     });
   });
 
-  it('devrait recentrer via scrollTo au clic sur une carte', () => {
-    const container = render();
-
-    const cards = container.querySelectorAll('.glass-card');
-    expect(cards.length).toBeGreaterThan(1);
-    const wrapper = cards[1].parentElement as HTMLElement;
-    act(() => {
-      wrapper.click();
-    });
-
-    expect(scrollToMock).toHaveBeenCalledWith({
-      left: DESKTOP_CARD_WIDTH + 24,
-      behavior: 'smooth',
+  it("ne met en avant que des chiffres déjà écrits dans les faits", () => {
+    MISSIONS_DATA.forEach(({ highlight, briefing, objectives }) => {
+      if (!highlight) return;
+      const facts = [briefing, ...objectives].join(" ");
+      expect(facts).toMatch(new RegExp(`\\b${parseInt(highlight.value, 10)} ${highlight.label}`));
     });
   });
 
-  it('devrait laisser un clic sur un lien interne ouvrir le lien sans recentrer', () => {
-    const container = render();
-
-    const links = container.querySelectorAll('a');
-    expect(links.length).toBeGreaterThan(0);
-    const link = links[0] as HTMLAnchorElement;
-    // Empêche la navigation jsdom non implémentée lors du test.
-    link.addEventListener('click', (e) => e.preventDefault());
-    act(() => {
-      link.click();
+  it("se ferme avec Échap et rend l'adresse de départ", async () => {
+    render(<MissionsArchiveSection />);
+    click(linkTo("bible-ai"));
+    await act(async () => {
+      dialog().dispatchEvent(new Event("cancel", { cancelable: true }));
+      await vi.waitFor(() => expect(location.hash).toBe(""));
     });
+    await vi.waitFor(() => expect(dialog().open).toBe(false));
+  });
 
-    expect(scrollToMock).not.toHaveBeenCalled();
+  it("passe au dossier suivant sans allonger l'historique", () => {
+    render(<MissionsArchiveSection />);
+    click(linkTo("topseeker"));
+    const { length } = history;
+    click(sheet()[0].querySelector('a[href="#mission-swarm-wiki"]')!);
+    expect(location.hash).toBe("#mission-swarm-wiki");
+    expect(history.length).toBe(length);
+    expect(sheet()[0].querySelector("h2")?.textContent).toBe("Agent Swarm");
+  });
+
+  it("ouvre directement le dossier d'un lien partagé", async () => {
+    history.replaceState(null, "", "/#mission-strategy-ai");
+    render(<MissionsArchiveSection />);
+    await vi.waitFor(() => expect(dialog().open).toBe(true));
+    click(dialog().querySelector(".dossier__bar button")!);
+    expect(dialog().open).toBe(false);
+    expect(location.hash).toBe("#missions");
+  });
+
+  it("laisse le navigateur ouvrir un nouvel onglet", () => {
+    render(<MissionsArchiveSection />);
+    const event = click(linkTo("topseeker"), { metaKey: true });
+    expect(event.defaultPrevented).toBe(false);
+    expect(dialog().open).toBe(false);
   });
 });

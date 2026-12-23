@@ -27,6 +27,11 @@ export const SEO_NAME = "Joh Tandou" as const;
 /** Intitulé exact du poste — utilisé dans JSON-LD, OG et meta */
 export const SEO_JOB_TITLE = "Software Engineer — Java & Full-Stack" as const;
 
+/** Résumé de la page pour les moteurs et les partages : 160 caractères au plus,
+ *  au-delà il est coupé dans les résultats. */
+export const SEO_DESCRIPTION =
+  "Portfolio de Joh Tandou, développeur full-stack en Île-de-France : applications métier, SaaS et IA. Java, React, TypeScript, Python." as const;
+
 // ─── Réseaux sociaux (sameAs schema.org) ─────────────────────────────
 
 /** Profils sociaux listés dans le structured data Person.

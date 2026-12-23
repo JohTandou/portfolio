@@ -1,0 +1,136 @@
+/* Objectifs : la mise au point passe du proche au lointain.
+   Sans mouvement ou sur petit écran, les trois échéances se suivent. */
+
+.horizons {
+  --plate: max(100vw, 177.68svh);
+  /* Arête du mur de goals.jpg, au cadrage donné dans Finale.tsx */
+  --wall: calc(0.507 * var(--plate) - 0.3 * (var(--plate) - 100vw));
+  /* En bas, de quoi sortir de l'écran avant que la ville claire du contact n'arrive */
+  padding: 7rem var(--gutter) 56svh calc(var(--wall) + 2.4vw);
+}
+.horizons__title {
+  text-wrap: balance;
+  font-family: var(--font-display);
+  font-size: var(--t-l);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.horizons__intro { margin-top: 0.75rem; font-size: var(--t-corps); color: var(--color-text-mid); }
+.horizons__ring { display: none; }
+
+.horizons__list { display: grid; gap: clamp(2.25rem, 6svh, 4rem); margin-top: clamp(2.5rem, 7svh, 4.5rem); }
+.horizon__when {
+  margin-left: -0.04em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+}
+/* Les mots rétrécissent avec la distance, jamais les textes */
+.horizon:nth-child(1) .horizon__when { font-size: clamp(3.5rem, 8.4vw, 10rem); }
+.horizon:nth-child(2) .horizon__when { font-size: clamp(2.5rem, 4.6vw, 5.5rem); }
+.horizon:nth-child(3) .horizon__when { font-size: clamp(1.75rem, 2.6vw, 3.1rem); }
+.horizon__goal {
+  max-width: 24em;
+  margin-top: 0.9rem;
+  font-family: var(--font-display);
+  font-size: var(--t-m);
+  font-weight: 600;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.horizon__text { max-width: 36em; margin-top: 0.6rem; font-size: var(--t-corps); line-height: 1.55; text-wrap: pretty; }
+
+/* ── Grand écran : une seule scène, trois distances ── */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  .motion .horizons { height: 270svh; padding-block: 0; }
+  .motion .horizons__stage {
+    position: sticky;
+    top: 0;
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    align-content: start;
+    height: 100svh;
+    padding: clamp(6rem, 15svh, 9.5rem) 0 1.5rem;
+  }
+  .motion .horizons__ring { display: grid; justify-items: start; row-gap: clamp(0.2rem, 1svh, 0.6rem); margin-top: clamp(0.75rem, 4svh, 3rem); }
+  .motion .horizon__when {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .motion .horizons__list { position: relative; display: block; margin-top: clamp(0.75rem, 3.5svh, 2.25rem); }
+  .motion .horizon { position: absolute; inset: 0 0 auto; opacity: 0; transition: opacity 0.16s linear; }
+  .motion .horizon[data-sharp] { opacity: 1; transition-delay: 0.12s; }
+  .motion .horizon[data-sharp] :is(.horizon__goal, .horizon__text) { animation: point-tombe 0.7s var(--chute) 0.12s backwards; }
+  .motion .horizon[data-sharp] .horizon__text { animation-delay: 0.2s; }
+}
+@keyframes point-tombe { from { clip-path: inset(0 0 100% 0); translate: 0 -1.1rem; } to { clip-path: inset(0); } }
+
+.ring__stop {
+  position: relative;
+  min-height: 2.75rem;
+  margin-left: -0.04em;
+  font-family: var(--font-display);
+  font-size: calc(var(--share) * min(1vw, 1.75svh));
+  font-weight: 700;
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: translate 0.1s linear;
+}
+.ring__stop:nth-child(1) { --share: 8.8; }
+.ring__stop:nth-child(2) { --share: 5.4; }
+.ring__stop:nth-child(3) { --share: 3.4; }
+/* Deux tirages du même mot, l'un net, l'autre hors du point : on passe de l'un
+   à l'autre en opacité, sans jamais animer un filtre */
+.ring__sharp, .ring__soft { display: block; transition: opacity 0.55s linear, translate 0.55s var(--chute); }
+.ring__sharp { opacity: 0; }
+.ring__soft {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  text-shadow: 0 0 0.13em rgb(206 214 214 / 0.62), 0 0 0.05em rgb(156 163 175 / 0.6);
+}
+.ring__stop[aria-current] .ring__sharp { opacity: 1; }
+.ring__stop[aria-current] .ring__soft { opacity: 0; }
+.ring__sharp::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.04em -0.03em;
+  height: max(2px, 0.03em);
+  background: var(--color-primary);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.6s var(--chute);
+}
+.ring__stop[aria-current] .ring__sharp::after { clip-path: inset(0); }
+.ring__stop:active { translate: 0 2px; }
+@media (hover: hover) { .ring__stop:hover .ring__sharp { translate: 0.09em 0; } }
+
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .horizons { padding: calc(var(--band) + 1.5rem) 1.25rem 7rem; }
+  .horizons__title { font-size: clamp(2.25rem, 10.5vw, 4rem); }
+  .horizons__list { gap: 4.5rem; margin-top: 3.25rem; }
+  .horizon:nth-child(1) .horizon__when { font-size: clamp(3.5rem, 18.5vw, 9rem); }
+  .horizon:nth-child(2) .horizon__when { font-size: clamp(2.75rem, 13vw, 6rem); }
+  .horizon:nth-child(3) .horizon__when { font-size: clamp(2rem, 9vw, 4rem); }
+}
+
+/* Sans la caméra, le titre arrive avant que les néons du lieu précédent ne
+   soient éteints : il apporte son ombre avec lui. */
+@media (prefers-reduced-motion: reduce) {
+  .horizons__head { position: relative; isolation: isolate; }
+  .horizons__head::before {
+    content: "";
+    position: absolute;
+    inset: -1.5rem -2rem;
+    z-index: -1;
+    background: rgb(10 14 20 / 0.9);
+    filter: blur(1rem);
+  }
+}

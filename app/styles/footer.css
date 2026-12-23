@@ -1,0 +1,84 @@
+/* Pied de page : le nom posé sur le toit mouillé, et son reflet. */
+
+.footer {
+  position: relative;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: clip;
+}
+.footer__plate { display: none; }
+.footer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 58%, rgb(10 14 20 / 0.55) 74%, rgb(10 14 20 / 0.9) 90%);
+  pointer-events: none;
+}
+.footer__name {
+  position: absolute;
+  inset: auto var(--gutter) 41%;
+  font-family: var(--font-display);
+  /* Exactement la largeur de la page, comme une enseigne */
+  font-size: calc((100vw - 2 * var(--gutter)) / 4.7);
+  font-weight: 700;
+  line-height: 0.68;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  user-select: none;
+}
+.footer__name > p:first-child {
+  margin-left: -0.045em;
+  width: max-content;
+  /* L'antenne éclaire les lettres par la droite, le sol les laisse dans l'ombre */
+  background:
+    radial-gradient(46% 130% at 86% 0%, rgb(62 207 178 / 0.5), rgb(62 207 178 / 0.18) 45%, transparent),
+    linear-gradient(180deg, #e6e6e6 18%, #ced0d1 48%, #9ca3af 78%, #6b7280);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.footer__mirror {
+  position: absolute;
+  top: 100%;
+  left: -0.045em;
+  scale: 1 -1;
+  color: transparent;
+  background: linear-gradient(0deg, rgb(62 207 178 / 0.42), rgb(62 207 178 / 0.1) 55%, transparent 85%);
+  background-clip: text;
+}
+/* La scène dessine le vrai reflet, celui qui ondule */
+.voyage:has(canvas[data-scene="finale"][data-running="true"]) .footer__mirror { visibility: hidden; }
+
+.footer__row {
+  position: absolute;
+  inset: auto var(--gutter) clamp(1.5rem, 4.5svh, 3rem);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 2rem;
+}
+.footer__links { display: flex; gap: clamp(1.5rem, 3vw, 3.5rem); font-family: var(--font-display); font-size: var(--t-m); font-weight: 700; line-height: 1.5; }
+.footer__credit { font-size: 0.9375rem; color: var(--color-text-mid); }
+.footer__back { justify-self: end; font-weight: 700; line-height: 1.75rem; }
+
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  /* Le toit passe devant le bandeau : la page se termine plein cadre */
+  .footer { z-index: 3; min-height: 36rem; background: var(--color-bg-deep); }
+  .footer__plate { position: absolute; inset: 0 0 auto; display: block; height: 66%; }
+  .footer__plate img { object-fit: cover; object-position: 89% 100%; }
+  .footer::before {
+    background:
+      linear-gradient(180deg, var(--color-bg-deep), transparent 26%),
+      linear-gradient(180deg, transparent 50%, var(--color-bg-deep) 62%);
+  }
+  .footer__name { inset: auto 1.25rem 43%; font-size: calc((100vw - 2.5rem) / 4.7); }
+  .footer__mirror { visibility: visible !important; }
+  /* Le bas de l'écran appartient à la barre de navigation */
+  .footer__row { inset: auto 1.25rem 6.5rem; grid-template-columns: 1fr; gap: 0.9rem; }
+  .footer__links { justify-content: space-between; gap: 1rem; font-size: 1.5rem; }
+  .footer__back { justify-self: start; }
+}
+
+/* Sans descente de caméra, l'antenne allumée reste juste derrière le nom */
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+  .footer { background: linear-gradient(180deg, transparent, rgb(10 14 20 / 0.7) 36%, var(--color-bg-deep) 78%); }
+}

@@ -1,14 +1,32 @@
 import type { Metadata } from "next";
 import { Rajdhani, JetBrains_Mono, VT323 } from "next/font/google";
 import "./globals.css";
+import "./styles/system.css";
+import "./styles/nav.css";
+import "./styles/hero.css";
+import "./styles/voyage.css";
+import "./styles/identity.css";
+import "./styles/experience.css";
+import "./styles/missions.css";
+import "./styles/passage.css";
+import "./styles/team.css";
+import "./styles/tools.css";
+import "./styles/languages.css";
+import "./styles/interests.css";
+import "./styles/roadmap.css";
+import "./styles/contact.css";
+import "./styles/footer.css";
+import "./styles/blackout.css";
+import "./styles/breach.css";
 
+import { satoshi } from "./fonts";
 import { ReducedMotionProvider } from "./providers/ReducedMotionProvider";
 import { LenisProvider } from "./providers/LenisProvider";
 import { Navigation } from "./components/Navigation";
 import { GrainOverlay } from "./components/GrainOverlay";
 import { KonamiEasterEgg } from "./components/KonamiEasterEgg";
 import { Analytics } from "@vercel/analytics/react";
-import { buildSeoGraph } from "./lib/seo";
+import { buildSeoGraph, SEO_DESCRIPTION } from "./lib/seo";
 
 /* Configuration des polices Google avec next/font */
 const rajdhani = Rajdhani({
@@ -37,7 +55,7 @@ export const metadata: Metadata = {
     default: "Joh Tandou — Software Engineer Java & Full-Stack",
     template: "%s · Joh Tandou"
   },
-  description: "Portfolio de Joh Tandou — développeur full-stack créant des expériences interactives et des solutions logicielles sur mesure. Expertise Java, React, TypeScript, IA & LLM.",
+  description: SEO_DESCRIPTION,
   keywords: ["développeur full-stack", "react", "next.js", "java", "typescript", "intelligence artificielle", "LLM", "île-de-france", "portfolio"],
   authors: [{ name: "Joh Tandou", url: "https://jtandou.dev" }],
   creator: "Joh Tandou",
@@ -48,7 +66,7 @@ export const metadata: Metadata = {
     url: "https://jtandou.dev",
     siteName: "Joh Tandou Portfolio",
     title: "Joh Tandou — Software Engineer Java & Full-Stack",
-    description: "Portfolio de Joh Tandou — développeur full-stack créant des expériences interactives et des solutions logicielles sur mesure. Expertise Java, React, TypeScript, IA & LLM.",
+    description: SEO_DESCRIPTION,
     images: [
       {
         url: "/backgrounds/hero.jpg",
@@ -61,7 +79,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Joh Tandou — Software Engineer Java & Full-Stack",
-    description: "Portfolio de Joh Tandou — développeur full-stack créant des expériences interactives et des solutions logicielles sur mesure. Expertise Java, React, TypeScript, IA & LLM.",
+    description: SEO_DESCRIPTION,
     creator: "@johtnd",
     images: [
       {
@@ -80,6 +98,14 @@ export const metadata: Metadata = {
   }
 };
 
+const FIRST_PAINT_SCRIPT = `(function(d){
+if("scrollRestoration" in history)history.scrollRestoration="manual";
+if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+d.classList.add("motion");
+try{if(localStorage.getItem("visited")!=="true"&&!location.hash&&location.pathname==="/"){
+d.classList.add("allumage");setTimeout(function(){d.classList.remove("allumage")},6000)}}catch(e){}
+})(document.documentElement)`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -88,40 +114,27 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
-      className={`${rajdhani.variable} ${jetbrainsMono.variable} ${vt323.variable}`}
+      /* Le script d'en-tête ajoute des classes avant l'hydratation */
+      suppressHydrationWarning
+      className={`${rajdhani.variable} ${satoshi.variable} ${jetbrainsMono.variable} ${vt323.variable}`}
     >
       <head>
-        {/* Préchargement de la vidéo hero pour un seeking instantané
-            sur toute la durée — le navigateur la télécharge en priorité */}
-        <link
-          rel="preload"
-          as="video"
-          href="/assets/videos/hero-video.mp4"
-          type="video/mp4"
-        />
+        {/* Avant le premier rendu : autorise le mouvement et, à la première
+            visite, éteint la ville. Si le reste du script n'arrive jamais,
+            le minuteur rend la page lisible. */}
+        <script dangerouslySetInnerHTML={{ __html: FIRST_PAINT_SCRIPT }} />
         <link rel="icon" href="/favicon.png" type="image/png" />
-        {/* fallback SVG conservé dans public/icon.svg */}
-
-        <link rel="stylesheet" href="/styles/glass-compat.v1.css" />
-        <link
-          rel="stylesheet"
-          href="https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,700,900&display=swap"
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(
-              buildSeoGraph(
-                "Portfolio de Joh Tandou — développeur full-stack créant des expériences interactives et des solutions logicielles sur mesure. Expertise Java, React, TypeScript, IA & LLM."
-              )
-            ),
+            __html: JSON.stringify(buildSeoGraph(SEO_DESCRIPTION)),
           }}
         />
       </head>
       <body className="relative min-h-screen">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-[var(--color-accent-1)] focus:text-[var(--color-bg-deep)] focus:font-bold focus:rounded focus:outline-none"
+          className="skip-link"
         >
           Aller au contenu principal
         </a>
@@ -138,7 +151,7 @@ export default function RootLayout({
                 {children}
               </main>
 
-              {/* Easter egg Konami — glitch + console CTF */}
+              {/* Code Konami : négatif, puis terminal caché */}
               <KonamiEasterEgg />
           </LenisProvider>
         </ReducedMotionProvider>

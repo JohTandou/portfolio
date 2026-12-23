@@ -1,0 +1,83 @@
+/* ============================================================
+   Le trajet : un cadre collant, trois lieux, une caméra latérale.
+   Les images sont posées par app/hooks/useVoyage.ts.
+   ============================================================ */
+
+.voyage {
+  position: relative;
+  background: linear-gradient(180deg, transparent, var(--color-bg-deep) 100svh);
+}
+.voyage__frame {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  height: 100svh;
+  overflow: clip;
+  pointer-events: none;
+  /* La pluie du hero s'enfonce dans ce lieu au lieu d'être coupée net */
+  mask-image: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.35) 4svh, rgb(0 0 0 / 0.8) 9svh, #000 14svh);
+}
+.voyage__plate {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 3344 / 1882;
+  transform-origin: 0 0;
+}
+/* Avant le premier calcul, seul le premier lieu est montré */
+.voyage__plate:not([style*="transform"]) ~ .voyage__plate { visibility: hidden; }
+.voyage__plate img { object-fit: cover; }
+/* Mêmes raccords sombres que dans le shader (app/scene/glass.ts) */
+.voyage__plate:nth-child(2)::before,
+.voyage__plate:nth-child(3)::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -6%;
+  z-index: 1;
+  width: 12%;
+  background: linear-gradient(90deg, transparent, var(--color-bg-deep) 42% 58%, transparent);
+}
+.voyage__slot, .voyage__veil { position: absolute; inset: 0; }
+
+/* Le hero est entièrement recouvert : on ne le laisse pas transparaître
+   dans le fondu du bord haut. */
+.hero:has(+ .voyage[data-covering]) .hero__scene { visibility: hidden; }
+
+.voyage > section {
+  position: relative;
+  /* Ces lieux passent sous la navigation : on y arrive plein cadre */
+  scroll-margin-top: -80px;
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .voyage > section:first-of-type { margin-top: -100svh; }
+}
+
+/* ── Téléphone et portrait : le lieu devient une fenêtre en haut de l'écran,
+      le texte passe dessous. ── */
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .voyage { --band: clamp(15rem, 40svh, 24rem); }
+  .voyage__frame {
+    z-index: 2;
+    height: var(--band);
+    background: var(--color-bg-deep);
+    /* Le texte s'efface en passant sous la fenêtre, il n'est jamais tranché */
+    box-shadow: 0 0.75rem 1.5rem 1rem var(--color-bg-deep);
+    mask-image: none;
+  }
+  .voyage__veil {
+    inset: -1px;
+    background:
+      linear-gradient(180deg, var(--color-bg-deep), rgb(10 14 20 / 0.5) 22%, transparent 40%),
+      linear-gradient(0deg, var(--color-bg-deep), transparent 30%);
+  }
+  .voyage > section { padding: calc(var(--band) + 1.5rem) 1.25rem 0; }
+  .voyage > section:first-of-type { margin-top: calc(-1 * var(--band)); }
+  /* La réserve sous la fenêtre chevauche la fin du lieu précédent : pas d'écran vide */
+  .voyage > section:not(:first-of-type) { margin-top: calc(var(--band) * -0.55); }
+}
+/* Téléphone couché : trop bas pour une fenêtre collante */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .voyage { --band: 46svh; }
+}

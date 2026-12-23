@@ -24,6 +24,7 @@ const { mockScrollTo, mockDestroy, mockRaf, mockConstructor } = vi.hoisted(
 
 vi.mock("lenis", () => ({
   default: mockConstructor.mockImplementation(() => ({
+    on: vi.fn(),
     scrollTo: mockScrollTo,
     destroy: mockDestroy,
     raf: mockRaf,
@@ -150,6 +151,33 @@ describe("LenisProvider — scroll au sommet", () => {
 
     spyScrollTo.mockRestore();
     unmount();
+  });
+});
+
+describe("LenisProvider — démarrage tardif", () => {
+  it("ne renvoie pas en haut un visiteur qui a déjà défilé", () => {
+    const scrolled = vi.spyOn(window, "scrollY", "get").mockReturnValue(640);
+    const { unmount } = mountProvider(false);
+    expect(mockScrollTo).toHaveBeenCalledWith(640, { immediate: true });
+    unmount();
+    scrolled.mockRestore();
+  });
+});
+
+describe("LenisProvider — lien partagé", () => {
+  it("arrive sur la section visée par l'adresse plutôt qu'en haut", () => {
+    const section = document.createElement("section");
+    section.id = "missions";
+    document.body.appendChild(section);
+    window.history.replaceState(null, "", "#missions");
+
+    const { unmount } = mountProvider(false);
+    /* Lenis lit lui-même scroll-padding-top : un décalage en plus compterait double */
+    expect(mockScrollTo).toHaveBeenCalledWith(section, { immediate: true });
+
+    unmount();
+    window.history.replaceState(null, "", window.location.pathname);
+    section.remove();
   });
 });
 

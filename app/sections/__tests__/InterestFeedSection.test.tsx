@@ -1,103 +1,72 @@
-import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { createRoot } from 'react-dom/client';
-import { InterestFeedSection } from '../InterestFeedSection';
-import { act } from 'react';
+import { act } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { gsap } from "gsap";
+import { render } from "@/lib/testing/render";
+import { InterestFeedSection } from "@/sections/InterestFeedSection";
 
-// Mock framer-motion
-vi.mock('framer-motion', () => ({
-  motion: {
-    div: ({ children, ...props }: any) => {
-      const { initial, whileInView, viewport, transition, whileHover, ...rest } = props;
-      return <div {...rest}>{children}</div>;
-    },
-    h2: ({ children, ...props }: any) => {
-      const { initial, whileInView, viewport, transition, ...rest } = props;
-      return <h2 {...rest}>{children}</h2>;
-    },
-    p: ({ children, ...props }: any) => {
-      const { initial, whileInView, viewport, transition, ...rest } = props;
-      return <p {...rest}>{children}</p>;
-    },
-  },
+vi.mock("next/image", () => ({
+  default: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
 }));
 
-// Mock SectionWrapper
-vi.mock('../../components/SectionWrapper', () => ({
-  SectionWrapper: ({ children }: any) => <div>{children}</div>,
-}));
+const renderSection = () => render(<InterestFeedSection />).querySelector<HTMLElement>("#interests")!;
 
-// Mock BackgroundSection
-vi.mock('../../components/BackgroundSection', () => ({
-  BackgroundSection: ({ children }: any) => <div>{children}</div>,
-}));
-
-describe('InterestFeedSection', () => {
-  it('should render the section title', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<InterestFeedSection />);
-    });
-
-    expect(container.textContent).toContain("FLUX D'INTÉRÊTS");
-    expect(container.textContent).toContain('Ce qui nourrit mon regard');
+describe("InterestFeedSection", () => {
+  it("annonce son sujet", () => {
+    expect(renderSection().querySelector("h2")?.textContent).toBe("Ce qui nourrit mon regard.");
   });
 
-  it('should render all 3 interest cards', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<InterestFeedSection />);
-    });
-
-    expect(container.textContent).toContain('TENNIS / PADEL');
-    expect(container.textContent).toContain('BEATMAKING');
-    expect(container.textContent).toContain('PHOTOGRAPHIE');
+  it.each([
+    ["Tennis et padel", "Réflexes calibrés pour basse latence."],
+    ["Beatmaking, MAO", "Compositeur en chambre."],
+    ["Photographie, vidéographie, montage", "Cadrer le réel, le couper, le ré-assembler."],
+  ])("présente « %s » avec sa phrase", (title, sentence) => {
+    const item = [...renderSection().querySelectorAll("li")].find((lens) => lens.querySelector("h3")?.textContent === title);
+    expect(item?.textContent).toContain(sentence);
   });
 
-  it('should wrap each interest card in a native div with .glass-card class', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<InterestFeedSection />);
-    });
-
-    const glassCards = container.querySelectorAll('.glass-card');
-    expect(glassCards.length).toBe(3);
-
-    // Vérifie que les classes de groupe sont présentes
-    const firstCard = glassCards[0];
-    expect(firstCard.className).toContain('group');
-
-    // Chaque carte doit contenir son contenu
-    expect(glassCards[0].textContent).toContain('TENNIS / PADEL');
-    expect(glassCards[1].textContent).toContain('BEATMAKING');
-    expect(glassCards[2].textContent).toContain('PHOTOGRAPHIE');
+  it("change le son d'une case et l'annonce", () => {
+    const pad = renderSection().querySelectorAll<HTMLButtonElement>(".pad")[1];
+    expect(pad.getAttribute("aria-label")).toBe("Pas 2, silence");
+    act(() => pad.click());
+    expect(pad.getAttribute("aria-label")).toBe("Pas 2, grosse caisse");
   });
 
+  describe("l'échange", () => {
+    let serve: (() => void) | undefined;
+    beforeEach(() => {
+      /* On tient le service en main : pas d'attente aléatoire dans un test */
+      vi.spyOn(gsap, "delayedCall").mockImplementation((_, callback) => {
+        serve = callback as () => void;
+        return { kill() {} } as unknown as gsap.core.Tween;
+      });
+    });
+    afterEach(() => { vi.restoreAllMocks(); });
 
-  it('should render polaroid decorative elements', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<InterestFeedSection />);
+    const start = () => {
+      const section = renderSection();
+      const button = section.querySelector<HTMLButtonElement>(".lens--rally .button")!;
+      const press = () => act(() => button.click());
+      return { press, button, status: () => section.querySelector('[role="status"]')?.textContent };
+    };
+
+    it("mesure le temps de réaction réel", () => {
+      const now = vi.spyOn(performance, "now");
+      const { press, status, button } = start();
+      press();
+      expect(status()).toBe("Attendez la balle…");
+      now.mockReturnValue(1000);
+      act(() => serve!());
+      now.mockReturnValue(1250);
+      press();
+      expect(status()).toBe("250 millisecondes. Réflexe de match.");
+      expect(button.textContent).toBe("Rejouer");
     });
 
-    // Les polaroids sont des divs avec aria-hidden="true"
-    const hiddenDivs = container.querySelectorAll('[aria-hidden="true"]');
-    expect(hiddenDivs.length).toBeGreaterThanOrEqual(3);
-  });
-
-  it('should render baseline descriptions for each interest', () => {
-    const container = document.createElement('div');
-    const root = createRoot(container);
-    act(() => {
-      root.render(<InterestFeedSection />);
+    it("signale un geste parti trop tôt", () => {
+      const { press, status } = start();
+      press();
+      press();
+      expect(status()).toContain("Trop tôt");
     });
-
-    expect(container.textContent).toContain('Reflexes calibrés');
-    expect(container.textContent).toContain('Compositeur en chambre');
-    expect(container.textContent).toContain('Cadrer le réel');
   });
 });

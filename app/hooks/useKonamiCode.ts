@@ -1,46 +1,23 @@
 "use client";
 
-import { useState, useEffect } from "react";
-
-/* ============================================================
-   useKonamiCode — Détecte la séquence Konami (↑↑↓↓←→←→BA)
-   ============================================================ */
+import { useEffect } from "react";
 
 const KONAMI_SEQUENCE = [
-  "ArrowUp",
-  "ArrowUp",
-  "ArrowDown",
-  "ArrowDown",
-  "ArrowLeft",
-  "ArrowRight",
-  "ArrowLeft",
-  "ArrowRight",
-  "b",
-  "a",
+  "ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a",
 ];
 
-/* Détecte la séquence Konami et déclenche un callback */
+/** Appelle `onActivate` quand la séquence ↑↑↓↓←→←→BA est tapée. */
 export function useKonamiCode(onActivate: () => void) {
-  const [sequence, setSequence] = useState<string[]>([]);
-
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      setSequence((prev) => {
-        const next = [...prev, e.key];
-        if (next.length > KONAMI_SEQUENCE.length) {
-          next.shift();
-        }
-        if (next.join(",") === KONAMI_SEQUENCE.join(",")) {
-          onActivate();
-          return [];
-        }
-        return next;
-      });
+    let typed: string[] = [];
+    const handleKeyDown = ({ key }: KeyboardEvent) => {
+      typed = [...typed, key.length === 1 ? key.toLowerCase() : key].slice(-KONAMI_SEQUENCE.length);
+      if (typed.join() !== KONAMI_SEQUENCE.join()) return;
+      typed = [];
+      onActivate();
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onActivate]);
-
-  return sequence;
 }

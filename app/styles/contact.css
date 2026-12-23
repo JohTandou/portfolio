@@ -1,0 +1,150 @@
+/* Contact : le formulaire sur le mur, l'antenne sur le toit. */
+
+.contact {
+  --plate: max(100vw, 177.68svh);
+  /* Arête du mur de contact.jpg, au cadrage donné dans Finale.tsx */
+  --wall: calc(0.416 * var(--plate) - 0.4 * (var(--plate) - 100vw));
+  min-height: 118svh;
+  padding: clamp(6.25rem, 13svh, 8.5rem) var(--gutter) 22svh;
+}
+.contact__wall { width: calc(var(--wall) - var(--gutter) - 1.6vw); min-width: 27rem; }
+.contact__title {
+  margin-left: -0.04em;
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, min(5.3vw, 9.4svh), 7rem);
+  font-weight: 700;
+  line-height: 0.88;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.contact__form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.9rem, 2.4svh, 1.6rem) 1.75rem;
+  margin-top: clamp(1.5rem, 4svh, 2.75rem);
+}
+.field { display: grid; align-content: start; gap: 0.1rem; }
+.field[data-field="message"] { grid-column: 1 / -1; }
+.field__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.field__label > span { transition: translate 0.3s var(--chute), color 0.2s linear; }
+.field__label i { margin-left: 0.6rem; }
+.field__label small { margin-left: auto; font-size: 0.875rem; font-weight: 500; color: var(--color-text-mid); }
+/* L'étage d'antenne que ce champ commande, vu de biais comme sur le toit */
+.field__tier {
+  width: 1.9rem;
+  height: 0.6rem;
+  border: 2px solid var(--color-text-dim);
+  border-radius: 50%;
+  transition: border-color 0.3s linear, background-color 0.3s linear;
+}
+.field[data-valid="true"] small { color: var(--color-primary); }
+.field[data-valid="true"] .field__tier {
+  border-color: var(--color-primary);
+  background: rgb(62 207 178 / 0.35);
+  animation: etage 0.5s var(--chute);
+}
+@keyframes etage { from { translate: 0 -0.9rem; opacity: 0; } }
+
+.field__line { position: relative; display: block; }
+.field__line::before, .field__line::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: rgb(156 163 175 / 0.55);
+  pointer-events: none;
+}
+.field__line::after {
+  background: linear-gradient(90deg, #2aa88f, #3ecfb2);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.6s var(--chute);
+}
+.field[data-valid="true"] .field__line::after { clip-path: inset(0); }
+.field[data-wrong="true"] .field__line::before { background: var(--color-accent-1); }
+.field__input {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.35rem 0 0.5rem;
+  background: none;
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.3125rem);
+  line-height: 1.45;
+  color: var(--color-text-high);
+  caret-color: var(--color-primary);
+  outline: none;
+  resize: none;
+}
+.field__input::placeholder { color: var(--color-text-mid); opacity: 0.92; }
+/* La ligne entière s'épaissit : le focus se voit sans boîte autour du texte */
+.field__input:focus-visible { outline: none; box-shadow: 0 4px 0 -1px var(--color-text-high); }
+.field:has(:focus-visible) .field__label > span { color: var(--color-primary); translate: 0 0.15rem; }
+.field__line:has(:focus-visible)::before { height: 3px; background: var(--color-text-high); }
+.field__line:has(:focus-visible)::after { height: 3px; }
+.field__input:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-text-high);
+  transition: background-color 99999s;
+}
+@media (hover: hover) { .field__line:hover::before { height: 3px; background: var(--color-text-high); } }
+.field__error { margin-top: 0.35rem; font-size: 0.9375rem; line-height: 1.4; color: var(--color-accent-1); animation: note-tombe 0.4s var(--chute); }
+
+.contact__send { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-top: 0.35rem; }
+.contact__send .button { cursor: pointer; }
+.contact__send .button[aria-disabled="true"] { cursor: progress; }
+.contact__send .button[aria-disabled="true"]::before {
+  clip-path: inset(0);
+  opacity: 0.4;
+  animation: nappe 1.1s var(--chute) infinite;
+}
+.contact__progress { flex: 1 1 12rem; font-size: 1rem; line-height: 1.4; color: var(--color-text-mid); }
+.contact__failure { grid-column: 1 / -1; color: var(--color-accent-1); font-size: 1rem; line-height: 1.5; }
+.contact__failure:empty { display: none; }
+.contact__direct { margin-top: clamp(1rem, 2.6svh, 1.75rem); font-size: 1rem; line-height: 1.75rem; color: var(--color-text-mid); }
+.contact__direct .link { font-weight: 700; --link: var(--color-text-high); }
+
+/* ── Message parti ── */
+.receipt { display: grid; justify-items: start; margin-top: clamp(1.5rem, 5svh, 3.5rem); }
+.receipt__code { font-family: var(--font-terminal); font-size: 1.625rem; line-height: 1; color: var(--color-primary); animation: note-tombe 0.5s var(--chute) 0.1s backwards; }
+.receipt__title {
+  margin: 0.75rem 0 0 -0.04em;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, min(4.6vw, 8svh), 6rem);
+  font-weight: 300;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  outline: none;
+  animation: note-tombe 0.9s var(--chute) 0.5s backwards;
+}
+.receipt__text { max-width: 30em; margin-top: 1.25rem; font-size: var(--t-corps); line-height: 1.55; overflow-wrap: anywhere; animation: note-tombe 0.8s var(--chute) 0.8s backwards; }
+.receipt__again { min-height: 2.75rem; margin-top: 1rem; font-weight: 700; cursor: pointer; }
+
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .contact { min-height: 0; padding: calc(var(--band) + 2.75rem) 1.25rem 5rem; }
+  .contact__wall { width: auto; min-width: 0; }
+  .contact__title { font-size: clamp(2.75rem, 13vw, 5.5rem); }
+  .contact__form { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin-top: 2rem; }
+  /* 16 px au moins : en dessous, iOS zoome à chaque champ */
+  .field__input { font-size: 1.125rem; }
+  .contact__send .button { flex: 1 1 100%; }
+  .receipt { margin-top: 2rem; }
+}
+
+/* Images fixes : elles se succèdent sans travelling, le texte emporte donc son mur */
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+  .contact { position: relative; isolation: isolate; }
+  .contact::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, var(--color-bg-deep) 36%, transparent 46%);
+    mask-image: linear-gradient(180deg, transparent, #000 9rem, #000 70%, transparent);
+  }
+}

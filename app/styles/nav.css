@@ -1,0 +1,331 @@
+/* ============================================================
+   Navigation et plan.
+   ============================================================ */
+
+.nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--z-nav);
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 2vw, 2rem);
+  height: 5rem;
+  padding-inline: var(--gutter);
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--color-text-high);
+}
+/* Le toit de la navigation tombe quand on quitte le hero */
+.nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* Presque opaque, pas tout à fait : sous un fond plein, le rendu logiciel de
+     Chromium oublie de peindre le bas du canvas, d'autant de pixels */
+  background: rgb(10 14 20 / 0.996);
+  border-bottom: 1px solid rgb(62 207 178 / 0.22);
+  translate: 0 -101%;
+  transition: translate 0.5s var(--chute);
+}
+.nav[data-sheltered]::before { translate: 0 0; }
+
+.nav__brand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+  isolation: isolate;
+  overflow: clip;
+}
+.nav__brand img { width: 9.5rem; height: auto; }
+.nav__brand::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-text-high);
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0.4s var(--chute);
+}
+/* La nappe des boutons, et le nom qui retombe dessus, en sombre */
+@media (hover: hover) {
+  .nav__brand:hover::before { clip-path: inset(0); animation: nappe 0.45s var(--chute); }
+  .nav__brand:hover img { filter: brightness(0); animation: tomber-logo 0.45s var(--chute); }
+}
+.nav__brand:focus-visible::before { clip-path: inset(0); animation: nappe 0.45s var(--chute); }
+.nav__brand:focus-visible img { filter: brightness(0); animation: tomber-logo 0.45s var(--chute); }
+@keyframes tomber-logo { from { translate: 0 -200%; } }
+
+/* Tant que le grand nom est à l'écran, la barre ne le répète pas : le logo
+   prend le relais quand il s'en va. Au clavier, il se montre dès le focus. */
+.nav__brand img { transition: translate 0.5s var(--chute); }
+.nav:not([data-sheltered]) .nav__brand:not(:focus-visible) { pointer-events: none; }
+.nav:not([data-sheltered]) .nav__brand:not(:focus-visible) img { translate: 0 -220%; }
+/* Le bouton plein reste celui du hero, puis passe à la barre */
+:is(.nav:not([data-sheltered]), .nav[data-arrived]) .button--small {
+  background: rgb(10 14 20 / 0.55);
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+  color: var(--color-text-high);
+}
+:is(.nav:not([data-sheltered]), .nav[data-arrived]) .button--small:focus-visible { color: var(--color-bg-deep); }
+@media (hover: hover) {
+  :is(.nav:not([data-sheltered]), .nav[data-arrived]) .button--small:hover { color: var(--color-bg-deep); }
+}
+/* Le son vient occuper le coin laissé libre, sans décaler la mise en page */
+.nav__sound { transition: color 0.2s linear, translate 0.1s linear, transform 0.5s var(--chute); }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .nav:not([data-sheltered]):not(:has(.nav__brand:focus-visible)) .nav__sound {
+    transform: translateX(calc(-10.25rem - clamp(1rem, 2vw, 2rem)));
+  }
+}
+
+.nav__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  position: relative;
+  isolation: isolate;
+  padding-inline: 0.75rem;
+  cursor: pointer;
+  transition: color 0.2s linear, translate 0.1s linear;
+}
+/* Même geste que les boutons : la nappe descend du haut, puis s'écoule */
+.nav__action::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-text-high);
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0.4s var(--chute);
+}
+.nav__action:active { translate: 0 2px; }
+@media (hover: hover) {
+  .nav__action:hover { color: var(--color-bg-deep); }
+  .nav__action:hover::before { clip-path: inset(0); animation: nappe 0.45s var(--chute); }
+}
+.nav__action:focus-visible { color: var(--color-bg-deep); }
+.nav__action:focus-visible::before { clip-path: inset(0); animation: nappe 0.45s var(--chute); }
+
+.nav__bars { display: flex; align-items: flex-end; gap: 2px; height: 0.875rem; }
+.nav__bars i {
+  width: 2px;
+  height: 100%;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: niveau 0.9s ease-in-out infinite alternate;
+}
+.nav__bars i:nth-child(2) { animation-delay: -0.4s; }
+.nav__bars i:nth-child(3) { animation-delay: -0.7s; }
+@keyframes niveau { from { transform: scaleY(0.2); } to { transform: scaleY(1); } }
+
+.nav__dock {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 2vw, 2rem);
+  margin-left: auto;
+}
+
+.nav__locator { display: flex; align-items: center; gap: 1rem; }
+.nav__place { overflow: clip; text-align: right; }
+.nav__place[data-aimed="true"] { color: var(--color-primary); }
+.nav__place > span { display: block; animation: tomber 0.4s var(--chute); }
+@keyframes tomber { from { translate: 0 -110%; } to { translate: 0 0; } }
+
+/* Dix graduations bout à bout. Le côté clair est la ville, le côté éteint le
+   mur : comme dans les images, ils se rejoignent deux à deux. */
+.nav__scale { position: relative; display: flex; }
+.nav__tick {
+  position: relative;
+  display: block;
+  width: 1.625rem;
+  height: 2.75rem;
+}
+.nav__scale li:not(.nav__marker) { position: relative; }
+.nav__scale li:not(.nav__marker)::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0.5px auto;
+  height: 3px;
+  margin-top: -1px;
+  background: linear-gradient(90deg, rgb(230 230 230 / 0.24) 0 40%, rgb(230 230 230 / 0.72) 62% 100%);
+  transition: translate 0.35s var(--chute), scale 0.35s var(--chute);
+}
+.nav__scale li[data-wall="right"]::before { rotate: 180deg; }
+@media (hover: hover) {
+  .nav__scale li:hover::before { translate: 0 6px; scale: 1 2; }
+}
+.nav__scale li:has(:focus-visible)::before { translate: 0 6px; scale: 1 2; }
+.nav__marker {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.nav__marker::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 22px;
+  margin-top: -11px;
+  background: var(--color-primary);
+}
+
+/* ── Plan ── */
+.plan {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden auto;
+  background: linear-gradient(180deg, #0a0e14 0%, #0a0e14 55%, #111820 100%);
+  color: var(--color-text-high);
+}
+.plan[open] {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+.plan::backdrop { background: rgb(10 14 20 / 0.6); }
+.plan__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 5rem;
+  padding-inline: var(--gutter);
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.plan__title { font-size: var(--t-m); font-weight: 300; }
+.plan__window { overflow: clip; }
+.plan__strip { display: flex; width: max-content; height: 100%; }
+.plan__frame {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 1;
+  mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+}
+.plan__frame + .plan__frame { margin-left: -5vw; }
+.plan__frame img { object-fit: cover; opacity: 0.6; transition: opacity 0.5s var(--reponse); }
+.plan__frame[data-wall="right"] img { object-position: 22% 50%; }
+.plan__frame[data-wall="left"] img { object-position: 78% 50%; }
+.plan__frame[data-aimed="true"] img { opacity: 1; }
+
+.plan__list {
+  display: grid;
+  grid-template: repeat(2, auto) / repeat(5, minmax(0, 1fr));
+  column-gap: 1.5rem;
+  padding: 1.5rem var(--gutter) 2.25rem;
+}
+.plan__place {
+  position: relative;
+  display: block;
+  padding-block: 0.7rem;
+}
+.plan__name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--t-l);
+  font-size: clamp(1.5rem, 2.5vw, 2.75rem);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  transition: translate 0.35s var(--chute);
+}
+.plan__hint { font-size: var(--t-s); color: var(--color-text-mid); }
+.plan__band { display: none; }
+.plan__place::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--color-primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s var(--chute);
+}
+.plan__place[aria-current]::before { transform: scaleX(1); }
+.plan__place[aria-current] .plan__name { font-weight: 700; }
+@media (hover: hover) {
+  .plan__place:hover::before { transform: scaleX(1); }
+  /* Blanc : ce que l'on vise. Teal : là où l'on est. */
+  .plan__place:not([aria-current]):hover::before { background: var(--color-text-high); }
+  .plan__place:hover .plan__name { translate: 0 4px; }
+}
+.plan__place:focus-visible::before { transform: scaleX(1); }
+.plan__place:focus-visible .plan__name { translate: 0 4px; }
+
+/* ── Téléphone et portrait : les actions passent sous le pouce ── */
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .nav { justify-content: space-between; height: 4rem; padding-inline: 1.25rem; }
+  .nav__brand img { width: 8rem; }
+  .nav__dock {
+    position: fixed;
+    inset: auto 0 0;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0.625rem 1.25rem calc(0.625rem + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, #111820, #0a0e14);
+    border-top: 1px solid rgb(62 207 178 / 0.22);
+  }
+  .nav__locator { display: grid; flex: 1; gap: 0.35rem; }
+  .nav__place { text-align: left; line-height: 1.1; }
+  /* Trop fines pour le doigt : ici les graduations informent, le plan navigue */
+  .nav__scale { width: 100%; max-width: 9rem; height: 4px; }
+  .nav__scale li:not(.nav__marker) { flex: 1; }
+  .nav__tick { display: none; }
+  .nav__scale li:not(.nav__marker)::before { inset: 0 0.5px; height: 3px; margin: 0; }
+  .nav__marker::before { top: -5px; height: 13px; margin: 0; }
+  .nav__dock .nav__action { padding-inline: 0.75rem; }
+
+  .plan[open] { grid-template: auto 1fr / minmax(0, 1fr); }
+  .plan__head { height: 4rem; padding-inline: 1.25rem; }
+  .plan__window { display: none; }
+  .plan__list {
+    grid-template: none / minmax(0, 1fr);
+    grid-auto-rows: minmax(3.5rem, 1fr);
+    height: calc(100dvh - 4rem);
+    padding: 0;
+  }
+  .plan__place {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: 100%;
+    padding: 0 1.25rem;
+    overflow: clip;
+  }
+  .plan__band { display: block; position: absolute; inset: 0; z-index: -1; }
+  .plan__band img { object-fit: cover; object-position: 50% 38%; opacity: 0.5; }
+  .plan__band::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgb(10 14 20 / 0.86), rgb(10 14 20 / 0.45) 50%, rgb(10 14 20 / 0.86));
+  }
+  .plan__place { isolation: isolate; }
+  .plan__name { font-size: 1.625rem; font-weight: 600; }
+  .plan__hint { color: var(--color-text-high); text-align: right; }
+}
+
+/* ── Téléphone couché : une seule barre, en haut ── */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .nav { height: 3.5rem; justify-content: flex-start; }
+  .nav:not([data-sheltered]):not(:has(.nav__brand:focus-visible)) .nav__sound {
+    transform: translateX(calc(-8.75rem - clamp(1rem, 2vw, 2rem)));
+  }
+  .nav__dock { position: static; padding: 0; background: none; border: 0; }
+  .nav__locator { display: none; }
+}
