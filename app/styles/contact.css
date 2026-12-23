@@ -82,7 +82,7 @@
   outline: none;
   resize: none;
 }
-.field__input::placeholder { color: var(--color-text-mid); opacity: 0.78; }
+.field__input::placeholder { color: var(--color-text-mid); opacity: 0.92; }
 /* La ligne entière s'épaissit : le focus se voit sans boîte autour du texte */
 .field__input:focus-visible { outline: none; box-shadow: 0 4px 0 -1px var(--color-text-high); }
 .field:has(:focus-visible) .field__label > span { color: var(--color-primary); translate: 0 0.15rem; }

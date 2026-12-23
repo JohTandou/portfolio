@@ -68,7 +68,7 @@
     position: absolute;
     inset: auto 0 0;
     height: 100svh;
-    background: linear-gradient(180deg, transparent, rgb(10 14 20 / 0.78) 30%, rgb(10 14 20 / 0.86) 62%, transparent);
+    background: linear-gradient(180deg, transparent, rgb(10 14 20 / 0.78) 30%, rgb(10 14 20 / 0.91) 62%, transparent);
   }
   .identity > * { position: relative; }
 }

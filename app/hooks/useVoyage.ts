@@ -24,9 +24,7 @@ export function useVoyage(shots: readonly RideShot[]) {
 
     const steps = [...wrapper.querySelectorAll<HTMLElement>("[data-step]")];
     const figures = [...wrapper.querySelectorAll<HTMLElement>("[data-figure]")];
-    const sign = wrapper.querySelector<HTMLElement>("[data-sign]")!;
     const projector = wrapper.querySelector<HTMLElement>("[data-projector]");
-    let signWidth = 0;
     let stepCenters: number[] = [];
 
     /** Les chiffres viennent du fond du couloir, passent, et sortent du champ. */
@@ -41,13 +39,14 @@ export function useVoyage(shots: readonly RideShot[]) {
       figures.forEach((figure, index) => {
         const foothold = isNarrow ? NARROW_FOOTHOLD : FOOTHOLDS[index % FOOTHOLDS.length];
         const passed = voyage.step - index;
-        /* Sur téléphone, le bandeau est étroit : un chiffre qui grandirait autant
-           sortirait coupé, il s'efface donc plus tôt */
-        const scale = passed < 0 ? 1 / (1 - passed * 2.4) : 1 + passed * (isNarrow ? 0.5 : 1.5);
-        const [fades, gone] = isNarrow ? [0.12, 0.42] : [0.3, 0.62];
+        /* Il s'efface avant de sortir coupé par le bord. Sur téléphone, le bandeau
+           est étroit : il n'apparaît qu'une fois assez grand pour être lu */
+        const scale = passed < 0 ? 1 / (1 - passed * (isNarrow ? 0.9 : 2.4)) : 1 + passed * (isNarrow ? 0.5 : 0.8);
+        const [comes, stands] = isNarrow ? [-0.5, -0.24] : [-0.85, -0.3];
+        const [fades, gone] = isNarrow ? [0.12, 0.42] : [0.2, 0.5];
         const opacity = isStill
           ? Number(Math.round(voyage.step) === index || (index === 0 && voyage.step < 0))
-          : smooth(-0.85, -0.3, passed) * (1 - smooth(fades, gone, passed));
+          : smooth(comes, stands, passed) * (1 - smooth(fades, gone, passed));
         const target = { x: foothold.x * width + drift, y: foothold.y * height };
         gsap.set(figure, {
           x: isStill ? target.x : from.x + (target.x - from.x) * scale,
@@ -66,7 +65,6 @@ export function useVoyage(shots: readonly RideShot[]) {
       corridor: CORRIDOR,
       handsOver: true,
       onMeasure({ isNarrow, screen }, topOf) {
-        signWidth = sign.offsetWidth;
         /* Sur téléphone, on lit une mission dès son titre, pas à son milieu */
         stepCenters = steps.map((step) => topOf(step) + (isNarrow ? screen * 0.18 : step.offsetHeight / 2));
       },
@@ -76,10 +74,6 @@ export function useVoyage(shots: readonly RideShot[]) {
       },
       onReport(view) {
         placeFigures(view);
-        /* L'enseigne traverse l'écran avec le mur qui sépare le couloir de l'atelier */
-        const passing = clamp(voyage.place - CORRIDOR);
-        const signX = view.width - (view.width + signWidth) * passing;
-        gsap.set(sign, { x: signX, autoAlpha: passing > 0 && passing < 1 ? 1 : 0 });
         if (projector) {
           /* Le plan s'éteint avant que la caméra ne quitte la table */
           const start = view.isNarrow ? 0.14 : 0.02;

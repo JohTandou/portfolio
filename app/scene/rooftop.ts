@@ -1,6 +1,5 @@
-import { Mesh, Program, Triangle, type OGLRenderingContext, type Texture } from "ogl";
-import { DOWNPOUR, RANDOM, RIPPLE, TRIP_VERTEX } from "./chunks";
-import { tripUniforms } from "./trip";
+import type { Texture } from "ogl";
+import { DOWNPOUR, RANDOM, RIPPLE } from "./chunks";
 
 /* ============================================================
    Le dernier trajet : la rue qu'on quitte, la passerelle, puis le toit de
@@ -14,7 +13,7 @@ import { tripUniforms } from "./trip";
 /** Nombre d'ondes que le visiteur peut laisser dans l'eau en même temps. */
 export const DROP_COUNT = 5;
 
-const FRAGMENT = /* glsl */ `#version 300 es
+export const ROOFTOP_SHADER = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 vPixel;
 out vec4 fragColor;
@@ -286,26 +285,15 @@ void main() {
   fragColor = vec4(color, 1.);
 }`;
 
-export function createRooftop(gl: OGLRenderingContext, plates: Texture[], masks: Texture[], sign: Texture) {
-  const program = new Program(gl, {
-    vertex: TRIP_VERTEX,
-    fragment: FRAGMENT,
-    depthTest: false,
-    depthWrite: false,
-    uniforms: {
-      ...tripUniforms(plates, masks),
-      tSign: { value: sign },
-      uSign: { value: [0, 0, 1, 1] },
-      uDrops: { value: new Array<number>(DROP_COUNT * 4).fill(0) },
-      uPower: { value: [0, 0, 0, 0] },
-      uFocus: { value: 1 },
-      uAperture: { value: 0 },
-      uReach: { value: 0 },
-      uBeam: { value: 0 },
-      uSink: { value: 0 },
-    },
-  });
-  const mesh = new Mesh(gl, { geometry: new Triangle(gl), program });
-  mesh.frustumCulled = false;
-  return mesh;
-}
+/** Uniforms propres à ce trajet, en plus de ceux de trip.ts. */
+export const rooftopUniforms = (sign: Texture) => ({
+  tSign: { value: sign },
+  uSign: { value: [0, 0, 1, 1] },
+  uDrops: { value: new Array<number>(DROP_COUNT * 4).fill(0) },
+  uPower: { value: [0, 0, 0, 0] },
+  uFocus: { value: 1 },
+  uAperture: { value: 0 },
+  uReach: { value: 0 },
+  uBeam: { value: 0 },
+  uSink: { value: 0 },
+});

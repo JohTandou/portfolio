@@ -1,7 +1,7 @@
 "use client";
 
 import { gsap } from "gsap";
-import { Flip } from "gsap/Flip";
+import type { Flip as FlipPlugin } from "gsap/Flip";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { holdScroll, travelTo } from "../engine/clock";
@@ -15,6 +15,16 @@ import { FALL, registerEasing } from "../engine/easing";
 
 const HASH = "#mission-";
 const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Chargé quand les missions approchent : la première visite n'attend pas un
+ *  effet qu'elle n'a pas encore demandé. Sans lui, le dossier s'ouvre sans vol. */
+let Flip: typeof FlipPlugin | null = null;
+
+async function loadFlip() {
+  const plugin = (await import("gsap/Flip")).Flip;
+  gsap.registerPlugin(plugin);
+  Flip = plugin;
+}
 
 export function useDossier(missionIds: readonly string[]) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -57,10 +67,9 @@ export function useDossier(missionIds: readonly string[]) {
       hasEntryRef.current = true;
     }
 
-    gsap.registerPlugin(Flip);
     registerEasing();
     const canFly = !isStill() && !fromAddress;
-    const state = canFly
+    const state = canFly && Flip
       ? Flip.getState(findPair(id).flatMap(({ source }) => source ?? []))
       : null;
 
@@ -75,7 +84,7 @@ export function useDossier(missionIds: readonly string[]) {
     timelineRef.current = timeline;
     timeline.fromTo(dialog.querySelector(".dossier__ground"),
       { clipPath: "inset(0% 0% 100% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: FALL }, 0);
-    if (state) {
+    if (state && Flip) {
       const targets = findPair(id).flatMap(({ target }) => target ?? []);
       timeline.add(Flip.from(state, { targets, duration: 0.95, ease: FALL, scale: true }), 0);
     }
@@ -104,7 +113,7 @@ export function useDossier(missionIds: readonly string[]) {
       return;
     }
     dialog.scrollTo({ top: 0 });
-    const pairs = findPair(id).filter(({ source, target }) => source?.offsetParent && target);
+    const pairs = Flip ? findPair(id).filter(({ source, target }) => source?.offsetParent && target) : [];
     const timeline = gsap.timeline({
       onComplete() {
         finishClosing();
@@ -117,7 +126,7 @@ export function useDossier(missionIds: readonly string[]) {
       .to(dialog.querySelectorAll("article:not([hidden]) :is([data-dossier-item], .dossier__next), .dossier__bar"), { autoAlpha: 0, duration: 0.18, ease: "none" }, 0)
       .to(dialog.querySelector(".dossier__ground"), { clipPath: "inset(0% 0% 100% 0%)", duration: 0.7, ease: FALL }, 0.05);
     pairs.forEach(({ source, target }) => {
-      const flight = Flip.fit(target, source!, { scale: true, duration: 0.5, ease: FALL });
+      const flight = Flip?.fit(target, source!, { scale: true, duration: 0.5, ease: FALL });
       if (flight) timeline.add(flight as gsap.core.Tween, 0);
     });
   }, [findPair, finishClosing]);
@@ -149,6 +158,17 @@ export function useDossier(missionIds: readonly string[]) {
         clipPath: "inset(0% 0% 100% 0%)", y: -18, duration: 0.6, stagger: 0.07, ease: FALL, clearProps: "clipPath,transform",
       }, 0.3);
   }, [hideSources, show]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      /* Réseau coupé : le dossier s'ouvrira simplement sans vol */
+      if (!isStill()) loadFlip().catch(() => {});
+    }, { rootMargin: "200% 0px" });
+    observer.observe(sectionRef.current!);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const readAddress = () => {

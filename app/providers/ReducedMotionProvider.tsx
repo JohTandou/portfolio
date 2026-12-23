@@ -5,18 +5,15 @@ import {
   useContext,
   useEffect,
   useState,
-  useCallback,
 } from "react";
 
 /* Contexte pour la préférence de réduction des mouvements */
 interface ReducedMotionContextValue {
   isReducedMotion: boolean;
-  toggleReducedMotion: () => void;
 }
 
 const ReducedMotionContext = createContext<ReducedMotionContextValue>({
   isReducedMotion: false,
-  toggleReducedMotion: () => {},
 });
 
 export function useReducedMotion() {
@@ -50,14 +47,8 @@ export function ReducedMotionProvider({
     }
   }, [isReducedMotion]);
 
-  const toggleReducedMotion = useCallback(() => {
-    /* Conservé pour les composants existants : seul le système décide */
-  }, []);
-
   return (
-    <ReducedMotionContext.Provider
-      value={{ isReducedMotion, toggleReducedMotion }}
-    >
+    <ReducedMotionContext.Provider value={{ isReducedMotion }}>
       {children}
     </ReducedMotionContext.Provider>
   );

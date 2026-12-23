@@ -2,7 +2,7 @@ import { Texture } from "ogl";
 import { finale } from "../engine/journey";
 import { smooth, type RideScene } from "../engine/ride";
 import { drawText } from "./obstacles";
-import { createRooftop, DROP_COUNT } from "./rooftop";
+import { DROP_COUNT, ROOFTOP_SHADER, rooftopUniforms } from "./rooftop";
 import { createTripScene } from "./trip";
 
 /** Proximité des trois sujets de la passerelle : la silhouette, les lampes, la ville. */
@@ -57,9 +57,10 @@ export async function createFinaleScene(parts: RideScene, footer: HTMLElement) {
     name: "finale",
     state: finale,
     priority: 3,
-    build(gl, plates, masks) {
+    shader: ROOFTOP_SHADER,
+    uniforms(gl) {
       sign = new Texture(gl, { width: 1, height: 1, flipY: false, minFilter: gl.LINEAR_MIPMAP_LINEAR, generateMipmaps: true });
-      return createRooftop(gl, plates, masks, sign);
+      return rooftopUniforms(sign);
     },
     onAttach: drawSign,
     animate(uniforms, seconds) {

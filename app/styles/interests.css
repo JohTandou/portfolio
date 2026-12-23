@@ -80,7 +80,7 @@
 @media (hover: hover) { .lens--framing .lens__frame:hover .lens__grip { translate: 0 0.4rem; } }
 .lens--framing .lens__frame:focus-visible .lens__grip { translate: 0 0.4rem; }
 
-.lens__caption { text-shadow: 0 0 1rem #0a0e14; display: grid; justify-items: start; gap: 0.35rem; margin-top: 1rem; }
+.lens__caption { text-shadow: 0 0 0.4rem rgb(10 14 20 / 0.9), 0 0 1rem #0a0e14; display: grid; justify-items: start; gap: 0.35rem; margin-top: 1rem; }
 .lens__caption h3 { font-family: var(--font-display); font-size: var(--t-m); font-weight: 700; line-height: 1.1; }
 .lens__caption p { max-width: 30em; font-size: var(--t-corps); line-height: 1.5; text-wrap: pretty; }
 .lens__caption .button { text-shadow: none; margin-top: 0.75rem; }
@@ -116,6 +116,8 @@
   grid-template: repeat(4, 1fr) / repeat(4, 1fr);
   gap: 0.6rem;
 }
+/* Le cadre coupe ce qui dépasse : l'étiquette tient dans sa marge */
+.pads:has(:focus-visible)::after { bottom: 100%; padding-block: 0; }
 .pad {
   position: relative;
   overflow: clip;

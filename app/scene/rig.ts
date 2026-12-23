@@ -151,3 +151,11 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
   image.src = src;
   return image.decode().then(() => image);
 }
+
+/** Une image prête pour la carte graphique. Décodée hors du fil principal :
+ *  une <img> serait décodée une seconde fois au moment de l'envoi. */
+export async function loadPixels(src: string): Promise<ImageBitmap | HTMLImageElement> {
+  const image = await loadImage(src);
+  /* Safari ancien refuse les options : l'image elle-même convient toujours */
+  return createImageBitmap(image, { premultiplyAlpha: "none" }).catch(() => image);
+}

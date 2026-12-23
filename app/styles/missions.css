@@ -137,7 +137,8 @@
   transition: color 0.3s linear, translate 0.45s var(--chute);
 }
 .index__kind { font-size: 1rem; line-height: 1.5; color: var(--color-text-high); }
-.index__period { font-size: 0.875rem; color: var(--color-text-mid); }
+.index__pitch { max-width: 34em; font-size: 1rem; line-height: 1.5; color: var(--color-text-mid); text-wrap: pretty; }
+.index__period { margin-top: 0.25rem; font-size: 0.875rem; color: var(--color-text-mid); }
 .index__row[data-aimed="true"]::after { clip-path: inset(0 0 calc(100% - 2px)); }
 .index__row[data-aimed="true"] .index__name { color: var(--color-text-high); }
 @media (hover: hover) {
@@ -340,7 +341,7 @@
   }
   .missions__lead { width: 100%; min-height: 0; padding-block: 0 2rem; }
   .missions__name { font-size: clamp(3.5rem, 18.5vw, 8rem); }
-  .index { width: 100%; padding-block: 1rem 14svh; }
+  .index { width: 100%; padding-block: 1rem 7svh; }
   .index__row { padding-block: 1.5rem; }
   .index__name { font-size: clamp(2.25rem, 11vw, 4.5rem); }
 

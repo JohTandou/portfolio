@@ -1,10 +1,9 @@
 import Image from "next/image";
-import type { ReactNode } from "react";
 import type { RideShot } from "../engine/ride";
 
 /** Le cadre collant d'un trajet : ses images bout à bout, puis la place du
  *  canvas. Chaque image reste une vraie image ; la scène WebGL la recouvre. */
-export function RideFrame({ shots, children }: { shots: readonly RideShot[]; children?: ReactNode }) {
+export function RideFrame({ shots }: { shots: readonly RideShot[] }) {
   return (
     <div className="voyage__frame" aria-hidden="true">
       {shots.map(({ src }) => (
@@ -13,7 +12,6 @@ export function RideFrame({ shots, children }: { shots: readonly RideShot[]; chi
         </div>
       ))}
       <div className="voyage__slot" data-voyage-slot="" />
-      {children}
       <div className="voyage__veil" />
     </div>
   );

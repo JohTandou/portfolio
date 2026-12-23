@@ -1,6 +1,6 @@
 # DESIGN.md : refonte du portfolio de Joh Tandou
 
-Statut : lots 1 à 4 livrés, toutes les sections et la 404 sont refaites. Lot 5 à venir (continuité, performance, accessibilité, retrait de l'effet le plus faible).
+Statut : les cinq lots sont livrés. Lot 5 : continuité entre les trajets, démarrage des scènes, clavier, code mort, retrait de l'enseigne « Six projets ».
 
 ## 1. Brief
 
@@ -23,22 +23,25 @@ Constat fait sur les fichiers, qui structure toute la refonte :
 
 ### Mesures (build de production, `shoot.mjs` et `audit.mjs`)
 
-| Mesure | Avant | Cible | Lot 1 | Lot 2 | Lot 3 | Lot 4 |
-|---|---|---|---|---|---|---|
-| LCP mobile bridé | 1 808 ms | < 2 500 ms | 1 936 ms | 2 008 ms | 2 020 ms | 1 952 ms (404 : 1 936 ms) |
-| CLS mobile | 0,037 | < 0,05 | 0,006 | 0 : la place du bouton de charge est réservée dès le premier affichage | 0 | 0 |
-| Premier écran stable, mobile | 10,7 s | < 4 s hors pluie ambiante | non mesurable : la pluie ne s'arrête jamais. Allumage plafonné à 2,6 s, testé | inchangé | inchangé | inchangé |
-| Vidéo préchargée sans être affichée | 7,8 Mo | 0 | 0 | 0 | 0 | 0 |
-| JS (gzip) | 213 Ko | ≤ 230 Ko, dont WebGL différé | **267 Ko** : framer-motion cohabite avec GSAP jusqu'au lot 5 | **281 Ko** : scène du trajet et GSAP Flip en plus, framer-motion sort au lot 5 | **286 Ko** : second trajet, câblage, jeux et batterie en plus, framer-motion sort au lot 5 | **285 Ko** : react-hook-form retiré, dernier trajet ajouté, framer-motion sort au lot 5 |
-| Violations axe sérieuses | 1 (carrousel inaccessible au clavier) | 0 | 0 | 0 | 0 | 0 |
-| Nœuds de contraste à vérifier | 185 | tous vérifiés | 361, texte sur image, lus sur captures pour le hero et la navigation | 240, texte sur image. Trois dossiers sur six mesurés au pixel : au moins 4,7:1 | Textes des quatre sections mesurés au pixel sur ordinateur, téléphone et mouvement réduit : aucun sous le seuil AA | Objectifs, contact, pied de page et 404 mesurés au pixel sur ordinateur, téléphone et mouvement réduit : aucun sous le seuil AA |
-| Textes cachés en mouvement réduit | 14 | 0 | 0 | 0 | 0 | 0 |
-| Cibles tactiles trop petites | 7, dont des points de 8 px | 0 | carrousels et liens de missions, refaits au lot 2 | 0 | 0 | 0 |
-| Tests unitaires | 316 / 316 | au vert | 332 / 332 | 333 / 333 | 357 / 357 | 379 / 379 |
-| E2E chromium (ordinateur + mobile) | 32 / 32 | au vert | 54 / 54 | 66 / 66 | 82 / 82 | 100 / 100 |
-| Critique externe | non notée | ≥ 8 partout | **7,7** à la 3e et dernière passe (7,0 puis 6,7 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées | **7,0** à la 3e et dernière passe (6,7 puis 7,0 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées | **7,3** à la 3e et dernière passe (7,3 puis 7,0 avant). Équipe 6, outils 8, langues 8, intérêts 7. Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées | **7,2** à la 3e et dernière passe (7,1 puis 7,0 avant). Objectifs 8, contact 8, 404 8, pied de page 7. Cible non atteinte |
-| E2E webkit | non mesuré, navigateur absent | au vert | non mesuré, navigateur absent | non mesuré, navigateur absent | non mesuré, navigateur absent | non mesuré, navigateur absent |
-| Lint | non configuré : `next lint` pose une question interactive | configuré et au vert | 0 erreur, 3 avertissements | 0 erreur | 0 erreur, 2 avertissements | 0 erreur, 2 avertissements |
+| Mesure | Avant | Cible | Lot 1 | Lot 2 | Lot 3 | Lot 4 | Lot 5 (final) |
+|---|---|---|---|---|---|---|---|
+| LCP mobile bridé | 1 808 ms | < 2 500 ms | 1 936 ms | 2 008 ms | 2 020 ms | 1 952 ms (404 : 1 936 ms) | **1 940 ms** (404 : 1 940 ms) |
+| CLS mobile | 0,037 | < 0,05 | 0,006 | 0 : la place du bouton de charge est réservée dès le premier affichage | 0 | 0 | **0,003** |
+| Fluidité, téléphone bridé ×4 | non mesurée | 60 i/s | non mesurée | non mesurée | non mesurée | 46 i/s, pire à-coup 433 ms | **59 i/s, pire à-coup 117 ms** |
+| Fluidité, ordinateur | non mesurée | 60 i/s | non mesurée | non mesurée | non mesurée | 54 i/s, pire à-coup 417 ms | **58 i/s, pire à-coup 133 ms** |
+| Arrêts au clavier | non mesurés | formulaire vite atteint | non mesurés | non mesurés | non mesurés | 95 | **50**, formulaire au 40e |
+| Premier écran stable, mobile | 10,7 s | < 4 s hors pluie ambiante | non mesurable : la pluie ne s'arrête jamais. Allumage plafonné à 2,6 s, testé | inchangé | inchangé | inchangé | inchangé |
+| Vidéo préchargée sans être affichée | 7,8 Mo | 0 | 0 | 0 | 0 | 0 | 0 |
+| JS (gzip) | 213 Ko | ≤ 230 Ko, dont WebGL différé | **267 Ko** : framer-motion cohabite avec GSAP jusqu'au lot 5 | **281 Ko** : scène du trajet et GSAP Flip en plus, framer-motion sort au lot 5 | **286 Ko** : second trajet, câblage, jeux et batterie en plus, framer-motion sort au lot 5 | **285 Ko** : react-hook-form retiré, dernier trajet ajouté, framer-motion sort au lot 5 | **234 Ko** comptés par l'audit, 195 Ko pour un navigateur actuel (38,5 Ko de compatibilité ne lui sont jamais envoyés). framer-motion sorti, GSAP Flip différé |
+| Violations axe sérieuses | 1 (carrousel inaccessible au clavier) | 0 | 0 | 0 | 0 | 0 | 0 |
+| Nœuds de contraste à vérifier | 185 | tous vérifiés | 361, texte sur image, lus sur captures pour le hero et la navigation | 240, texte sur image. Trois dossiers sur six mesurés au pixel : au moins 4,7:1 | Textes des quatre sections mesurés au pixel sur ordinateur, téléphone et mouvement réduit : aucun sous le seuil AA | Objectifs, contact, pied de page et 404 mesurés au pixel sur ordinateur, téléphone et mouvement réduit : aucun sous le seuil AA | Page entière mesurée au pixel sur ordinateur, téléphone et mouvement réduit : aucun texte sous le seuil AA, après correction de huit textes posés sur des lumières |
+| Textes cachés en mouvement réduit | 14 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Cibles tactiles trop petites | 7, dont des points de 8 px | 0 | carrousels et liens de missions, refaits au lot 2 | 0 | 0 | 0 | 0 |
+| Tests unitaires | 316 / 316 | au vert | 332 / 332 | 333 / 333 | 357 / 357 | 379 / 379 | 355 / 355 (les tests de dix composants supprimés sont partis avec eux, leurs garanties sont reprises dans `rig.test.ts`, le test Konami et les e2e) |
+| E2E chromium (ordinateur + mobile) | 32 / 32 | au vert | 54 / 54 | 66 / 66 | 82 / 82 | 100 / 100 | **100 / 100** sur la version de production. Sur le serveur de développement : 99 / 100, un délai de 30 s dépassé, machine saturée par d'autres travaux |
+| Critique externe | non notée | ≥ 8 partout | **7,7** à la 3e et dernière passe (7,0 puis 6,7 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées | **7,0** à la 3e et dernière passe (6,7 puis 7,0 avant). Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées | **7,3** à la 3e et dernière passe (7,3 puis 7,0 avant). Équipe 6, outils 8, langues 8, intérêts 7. Cible non atteinte ; les corrections qui ont suivi ne sont pas renotées | **7,2** à la 3e et dernière passe (7,1 puis 7,0 avant). Objectifs 8, contact 8, 404 8, pied de page 7. Cible non atteinte | **7,4** à la 3e et dernière passe (6,9 puis 7,6 avant). Design 8, utilisabilité 7, créativité 7, contenu 7. Cible de 8 partout non atteinte. Le nom manquant au retour de la 404 a été corrigé après, sans nouvelle note |
+| E2E webkit | non mesuré, navigateur absent | au vert | non mesuré, navigateur absent | non mesuré, navigateur absent | non mesuré, navigateur absent | non mesuré, navigateur absent | non mesuré : la version présente ne convient pas à Playwright 1.65.1 |
+| Lint | non configuré : `next lint` pose une question interactive | configuré et au vert | 0 erreur, 3 avertissements | 0 erreur | 0 erreur, 2 avertissements | 0 erreur, 2 avertissements | 0 erreur, 1 avertissement, dans un test |
 
 Seule erreur console : le script Vercel Analytics, absent hors Vercel. À isoler en local, pas à masquer.
 
@@ -254,7 +257,7 @@ La photo garde ses vraies couleurs : un recruteur doit reconnaître Joh. La lamp
 
 Section collante. La caméra **avance** dans le couloir et marque un arrêt devant chaque mission : une lampe par mission, celle qu'on lit s'allume. Le chiffre à retenir (200+, 1M+, 20, 64, 6) vient du fond, se dresse sur le sol mouillé avec son reflet, puis passe près de nous. Chaque chiffre est déjà écrit dans les faits de la mission, un test le vérifie ; leurs places et leurs tailles diffèrent, pour que cinq missions ne soient pas cinq fois la même image. Tout le contenu est dans le HTML, y compris sans JavaScript. Mobile : bandeau d'image collant en haut, missions en flux dessous, le chiffre dans le bandeau.
 
-**Passage vers les missions.** Les deux murs sombres se rejoignent. L'enseigne « Six projets » traverse avec eux, sinon ce passage serait un écran vide.
+**Passage vers les missions.** Les deux murs sombres se rejoignent. L'enseigne « Six projets » qui les traversait a été retirée au lot 5, comme effet le plus faible : ses lettres sortaient coupées et doublaient le « 6 » de Digit-R.
 
 ### 4. Missions
 
@@ -412,7 +415,7 @@ app/scene/      chargé en différé, après le premier rendu du hero
   voyage.ts     premier trajet : identité, expérience, missions
   passage.ts    second trajet : équipe, outils, langues, intérêts ; shader dans district.ts
   finale.ts     troisième trajet : objectifs, contact, pied de page ; shader dans rooftop.ts
-  chunks.ts     morceaux de shader communs
+  chunks.ts     morceaux de shader communs, dont la lumière de chaque lieu
   glass.ts      gouttes et réfraction sur vitre, sol mouillé, lampes
   obstacles.ts  carte des impacts tirée des textes réels, refaite au redimensionnement
 app/lib/wiring.ts   câblage outils, projets, calculé depuis les piles
@@ -426,7 +429,10 @@ public/depth/   masques dérivés, dans de nouveaux fichiers
 - Les gouttes sont dessinées en un seul tracé, sans instances : sans carte graphique, on passe d'environ 10 à 60 images par seconde.
 - Images de la scène : variantes `/_next/image`, même origine, donc CSP inchangée.
 - Chaque section garde son `<img>`. Secours sans WebGL, économie de données ou contexte perdu : cette image, cadrée et voilée.
-- framer-motion sort lot par lot, et du `package.json` au lot 5. `three`, `fiber`, `drei` partent au lot 1.
+- **Une lumière par lieu** (`LIGHTING` dans `chunks.ts`). Les dix images ont presque les mêmes teintes. La scène donne à chacune la sienne, à luminosité égale : ambre pour l'atelier, la salle de réunion et la rue, teal franc pour les outils, argent pour les langues. Les fichiers d'origine ne changent pas.
+- **Démarrage des scènes.** Images décodées hors du fil principal, shader compilé en avance par la carte graphique, préparation pendant une pause de lecture. Un trajet lointain ne se recalcule plus.
+- GSAP Flip se charge à l'approche des missions ; sans lui, un dossier s'ouvre sans vol.
+- framer-motion est sorti du projet au lot 5, `three`, `fiber`, `drei` au lot 1. GSAP est le seul moteur.
 
 ### Mouvement réduit
 
@@ -441,7 +447,7 @@ Version conçue exprès : ville allumée, pluie figée dans l'image d'origine, a
 | La pluie gêne la lecture | Le texte est sous abri, voile sous chaque bloc, contraste mesuré au pire moment |
 | Raccords qui donnent le tournis | Un seul axe, vitesse plafonnée, caméra immobile pendant la lecture |
 | Téléphone moyen trop lent | Palier adaptatif, densité 1,5, départ à 2 600 gouttes, mesure bridée ×4 |
-| Safari | E2E webkit et lecture des captures à chaque lot |
+| Safari | **Reste ouvert** : jamais mesuré, faute de navigateur de test compatible. À vérifier à la main avant la mise en ligne |
 | Détourage visible | Masque du manteau repris à pleine résolution, bord adouci |
 | Le plan-séquence vole la vedette | Il reste lent et muet. Une seule chose est spectaculaire : la charge |
 
@@ -456,3 +462,7 @@ Réglées au lot 1 : navigateurs de test (Playwright 1.65.1 utilise le Chromium 
 En attente :
 
 1. **Facultatif.** Des captures réelles de TopSeeker feraient plus pour la note de contenu que n'importe quel effet.
+
+## Clavier : un groupe, un arrêt
+
+La batterie et les deux colonnes d'outils ne prennent qu'un arrêt de tabulation chacune (`useRovingFocus`). On y circule aux flèches, Début et Fin ; une étiquette le dit au focus. La page passe de 95 à 50 arrêts, le formulaire arrive au 40e, et « Contacter » reste atteignable dès la navigation.

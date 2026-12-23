@@ -38,6 +38,9 @@ describe("MissionsArchiveSection", () => {
     expect(host.querySelector(".missions__name")?.textContent).toBe("TopSeeker");
     const names = [...host.querySelectorAll(".index__name")].map((name) => name.textContent);
     expect(names).toEqual(MISSIONS_DATA.slice(1).map(({ name }) => name));
+    /* Chaque projet dit ce qu'il fait sans qu'on ouvre son dossier */
+    const pitches = [...host.querySelectorAll(".missions__pitch, .index__pitch")].map((pitch) => pitch.textContent);
+    expect(pitches).toEqual(MISSIONS_DATA.map(({ pitch }) => pitch));
   });
 
   it("dessine un plan propre à chaque mission", () => {

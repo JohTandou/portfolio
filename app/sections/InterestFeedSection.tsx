@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef, type ReactNode } from "react";
 import { useLoop } from "../hooks/useLoop";
 import { useRally } from "../hooks/useRally";
+import { useRovingFocus } from "../hooks/useRovingFocus";
 import { useViewfinders } from "../hooks/useViewfinders";
 import { COPY } from "../lib/copy";
 
@@ -59,11 +60,13 @@ function Rally() {
 
 function Loop() {
   const { stageRef, pattern, isPlaying, step, toggleStep, togglePlay } = useLoop();
+  const padsRef = useRef<HTMLDivElement>(null);
+  useRovingFocus(padsRef);
   return (
     <li className="lens lens--loop">
       <div ref={stageRef} className="lens__frame" data-lens="">
         <Cutout focus="72% 50%" />
-        <div className="pads" role="group" aria-label="Boucle de seize pas">
+        <div ref={padsRef} className="pads" role="group" aria-label="Boucle de seize pas, flèches pour circuler">
           {pattern.map((hit, index) => (
             <button
               key={index}

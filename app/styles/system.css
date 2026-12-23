@@ -153,3 +153,20 @@ dialog { overscroll-behavior: contain; }
 .skip-link:focus {
   translate: 0 0;
 }
+
+/* Groupe à un seul arrêt de tabulation (useRovingFocus) : on dit comment y
+   circuler, au clavier seulement */
+[data-roving]:has(:focus-visible)::after {
+  content: "Flèches pour circuler" / "";
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.5rem);
+  z-index: 3;
+  padding: 0.35rem 0.75rem;
+  background: var(--color-primary);
+  color: var(--color-bg-deep);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}

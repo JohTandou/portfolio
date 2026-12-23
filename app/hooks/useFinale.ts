@@ -27,6 +27,7 @@ export function useFinale(shots: readonly RideShot[]) {
     const stageText = roadmap.querySelector<HTMLElement>(".horizons__stage")!;
     const list = roadmap.querySelector<HTMLElement>(".horizons__list")!;
     const footer = wrapper.querySelector<HTMLElement>("#footer")!;
+    const veil = wrapper.querySelector<HTMLElement>(".voyage__veil")!;
     const horizons = [...wrapper.querySelectorAll<HTMLElement>("[data-horizon]")];
     const ring = [...wrapper.querySelectorAll<HTMLButtonElement>("[data-ring]")];
     const stagedQuery = window.matchMedia(STAGED);
@@ -83,6 +84,9 @@ export function useFinale(shots: readonly RideShot[]) {
            les lecteurs d'écran et atteignable au clavier. */
         const isStaged = stagedQuery.matches;
         gsap.set(stageText, { opacity: isStaged ? smooth(0.68, 0.84, place) * (1 - smooth(1.05, 1.24, place)) : 1 });
+        /* Sur téléphone, le pied de page a sa propre image du toit : le bandeau
+           s'éteint avant qu'elle n'arrive, on ne voit jamais deux antennes */
+        gsap.set(veil, { backgroundColor: `rgb(10 14 20 / ${isNarrow ? smooth(footerTop - screen * 0.86, footerTop - screen * 0.52, scroll) : 0})` });
         gsap.set(list, { opacity: isStaged ? smooth(0.86, 0.97, place) : 1 });
       },
       onFrame(rects, { scroll, screen, height, width, isNarrow, isStill }) {

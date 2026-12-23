@@ -34,6 +34,16 @@ describe("Root layout metadata (/)", () => {
     expect(title.default).toBe("Joh Tandou — Software Engineer Java & Full-Stack");
   });
 
+  it("la description tient dans un résultat de recherche et décrit la même page partout", async () => {
+    const { metadata } = await import("../layout");
+    const description = metadata.description ?? "";
+    expect(description).toContain("Joh Tandou");
+    expect(description.length).toBeGreaterThanOrEqual(50);
+    expect(description.length).toBeLessThanOrEqual(160);
+    expect(metadata.openGraph?.description).toBe(description);
+    expect(metadata.twitter?.description).toBe(description);
+  });
+
   it("should NOT contain Genève/Suisse references in description", async () => {
     const { metadata } = await import("../layout");
     expect(metadata.description).not.toMatch(/genève/i);
@@ -274,7 +284,7 @@ describe("Cross-check: no Geneva leak on public route", () => {
 
     /* Vérifie que buildSeoGraph est bien importé et utilisé */
     expect(source).toContain("buildSeoGraph(");
-    expect(source).toContain('import { buildSeoGraph } from "./lib/seo"');
+    expect(source).toMatch(/import \{[^}]*\bbuildSeoGraph\b[^}]*\} from "\.\/lib\/seo"/);
   });
 
   it("root layout JSON-LD must NOT contain hardcoded address or alumniOf", async () => {

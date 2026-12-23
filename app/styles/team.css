@@ -86,11 +86,25 @@
   .team { display: block; }
   .team__chair { position: static; height: auto; padding-bottom: 0; }
   .team__title { font-size: clamp(3rem, 14.5vw, 6rem); }
-  .team__talk { padding-block: 1rem 6rem; }
+  .team__talk { padding-block: 1rem 2.5rem; }
   .speech { min-height: 0; padding-block: 2.25rem; }
   .speech:nth-child(n) { margin-inline: 0; }
   .speech:nth-child(n) .speech__claim { font-size: clamp(1.75rem, 8vw, 3rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   .speech { color: var(--color-text-high); }
+}
+
+/* Sans la caméra, le lieu suivant s'allume avant que la dernière phrase
+   n'ait quitté l'écran : elle emporte son ombre avec elle. */
+@media (prefers-reduced-motion: reduce) {
+  .speech__proof { position: relative; isolation: isolate; }
+  .speech__proof::before {
+    content: "";
+    position: absolute;
+    inset: -1.25rem -1.75rem;
+    z-index: -1;
+    background: rgb(10 14 20 / 0.9);
+    filter: blur(1rem);
+  }
 }

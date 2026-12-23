@@ -2,7 +2,7 @@
 
 import { gsap } from "gsap";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
 import { registerPlugins } from "../engine/clock";
 import { dropText } from "../engine/fall";
 import { journey } from "../engine/journey";
@@ -12,6 +12,11 @@ import { journey } from "../engine/journey";
 export function useBlackout() {
   const sceneRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+
+  /* « is-lit » efface le titre au profit de sa version en métal. L'accueil a le
+     même titre mais pas encore sa scène : il faut le lui rendre avant le premier
+     affichage, donc au moment du remplacement et non juste après. */
+  useLayoutEffect(() => () => document.documentElement.classList.remove("is-live", "is-lit"), []);
 
   useEffect(() => {
     const scene = sceneRef.current;

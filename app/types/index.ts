@@ -1,11 +1,4 @@
-/* Types de base de l'application */
-
-export interface SectionProps {
-  id: string;
-  className?: string;
-}
-
-/* Types pour les sections du Sprint 3 */
+/* Types partagés par les données et les sections. */
 
 export type JobStatus = "active" | "completed" | "internship";
 
@@ -39,6 +32,8 @@ export interface MissionEntry {
   status: MissionStatus;
   timeline: string;
   briefing: string;
+  /** Ce que le projet fait, en une phrase : lu sur la page, sans ouvrir le dossier. */
+  pitch: string;
   /** Le chiffre à retenir, déjà écrit dans les faits de la mission. */
   highlight?: { value: string; label: string };
   objectives: string[];
@@ -50,15 +45,4 @@ export interface MissionEntry {
     url: string;
     type: "demo" | "github" | "case-study";
   }[];
-}
-
-export type CheckpointStatus = "active" | "upcoming" | "future";
-
-export interface RoadmapCheckpoint {
-  id: string;
-  label: string;
-  title: string;
-  description: string;
-  manifesto: string;
-  status: CheckpointStatus;
 }

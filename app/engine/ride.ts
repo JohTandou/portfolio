@@ -1,7 +1,8 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { registerPlugins } from "./clock";
+import { onTick, registerPlugins } from "./clock";
 import { dropTextOnArrival } from "./fall";
+import { IGNITION_CLASS } from "./ignition";
 import type { TripState } from "./journey";
 import { layoutStrip, PLATE_ASPECT, placeFrom, type PlateRect } from "./strip";
 
@@ -14,6 +15,14 @@ import { layoutStrip, PLATE_ASPECT, placeFrom, type PlateRect } from "./strip";
 export const NARROW = "(max-width: 899px), (max-aspect-ratio: 1/1)";
 /** Aux deux bouts d'un trajet, les effets s'effacent sur cette part d'écran. */
 const SETTLE = 0.3;
+/** Au-delà de cette distance, en écrans, un trajet ne se recalcule plus. */
+const FAR = 2;
+/** La scène se prépare à cette distance si le lecteur fait une pause, et sans
+ *  attendre dès qu'il est tout près. En écrans. */
+const PREPARE = 1.5;
+const URGENT = 0.6;
+/** Le premier écran passe avant tout : aucune préparation avant ce délai, en secondes. */
+const SETTLED_S = 4;
 
 export interface RideShot {
   src: string;
@@ -91,6 +100,9 @@ export function startRide(options: RideOptions): () => void {
   let bottom = 0;
   let sectionTops: number[] = [];
   let rects: PlateRect[] = [];
+  let plateWidth = 1;
+  /** Où se trouve le lecteur : avant ce trajet (-1), dedans ou tout près (0), après (1). */
+  let zone: number | null = null;
   const view = { width: 1, height: 1, screen: 1, scroll: 0, place: 0, isNarrow: false, isStill };
 
   function measure() {
@@ -105,10 +117,18 @@ export function startRide(options: RideOptions): () => void {
     const delay = view.isNarrow ? (options.narrowDelay ?? 0) * view.screen : 0;
     sectionTops = arrivals.map((section) => Math.max(topOf(section) + delay, top + view.screen));
     options.onMeasure?.(view, topOf);
-    gsap.set(plates, { width: Math.max(view.width, view.height * PLATE_ASPECT) });
+    plateWidth = Math.max(view.width, view.height * PLATE_ASPECT);
+    gsap.set(plates, { width: plateWidth });
+    zone = null;
   }
 
   function report(scroll: number) {
+    /* Trajet lointain : son décor est déjà rangé, rien à recalculer */
+    const margin = view.screen * FAR;
+    const nextZone = scroll < top - margin ? -1 : Number(scroll > bottom + margin);
+    if (zone === nextZone && zone !== 0) return;
+    zone = nextZone;
+
     const place = placeFrom(sectionTops.map((value) => value - scroll), view.screen);
     view.scroll = scroll;
     view.place = isStill ? Math.round(place) : place;
@@ -129,7 +149,7 @@ export function startRide(options: RideOptions): () => void {
     rects.forEach((rect, index) => {
       const isVisible = rect.x < view.width && rect.x + rect.width > 0;
       gsap.set(plates[index], {
-        x: rect.x, y: rect.y, scale: rect.width / plates[index].offsetWidth || 1,
+        x: rect.x, y: rect.y, scale: rect.width / plateWidth,
         autoAlpha: isVisible ? 1 : 0,
       });
     });
@@ -160,9 +180,7 @@ export function startRide(options: RideOptions): () => void {
     scene = null;
   };
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  const observer = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return;
-    observer.disconnect();
+  function prepareScene() {
     options.loadScene({
       slot: wrapper.querySelector<HTMLElement>("[data-voyage-slot]")!,
       images: plates.map((plate) => plate.querySelector("img")!),
@@ -176,11 +194,27 @@ export function startRide(options: RideOptions): () => void {
       })
       /* Sans WebGL2 ou réseau coupé : les images de la bande suffisent */
       .catch(fallBack);
-  }, { rootMargin: "60% 0px" });
+  }
+
+  let stopWaiting = () => {};
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    /* La page finit d'abord de s'afficher et de s'allumer */
+    const isBusy = () => document.readyState !== "complete" || document.documentElement.classList.contains(IGNITION_CLASS);
+    stopWaiting = onTick((time) => {
+      const isClose = wrapper.getBoundingClientRect().top < view.screen * (1 + URGENT);
+      const isResting = !ScrollTrigger.isScrolling() && time > SETTLED_S && !isBusy();
+      if (!isClose && !isResting) return;
+      stopWaiting();
+      prepareScene();
+    });
+  }, { rootMargin: `${PREPARE * 100}% 0px` });
   if (!isStill && !connection?.saveData) observer.observe(wrapper);
 
   return () => {
     isAlive = false;
+    stopWaiting();
     observer.disconnect();
     trigger.kill();
     context.revert();

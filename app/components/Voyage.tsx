@@ -22,9 +22,7 @@ export function Voyage({ children }: { children: ReactNode }) {
 
   return (
     <div ref={wrapperRef} className="voyage">
-      <RideFrame shots={SHOTS}>
-        <span className="voyage__sign" data-sign="">Six projets</span>
-      </RideFrame>
+      <RideFrame shots={SHOTS} />
       {children}
     </div>
   );

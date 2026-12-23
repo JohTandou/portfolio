@@ -52,4 +52,24 @@ describe("TechArsenalSection", () => {
     expect(litNames(section)).toEqual([]);
     expect(readout(section)).toContain("Codex ne figure dans la pile d’aucun de ces projets.");
   });
+
+  it("ne prend que deux arrêts de tabulation, et se parcourt aux flèches", () => {
+    const section = renderSection();
+    const stops = () => [...section.querySelectorAll<HTMLButtonElement>(".plug")]
+      .filter((button) => button.tabIndex === 0)
+      .map((button) => button.querySelector(".plug__name")?.textContent);
+    expect(stops()).toEqual(["Java", PROJECTS[0].name]);
+    const press = (key: string) => act(() => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    });
+    act(() => plug(section, "Java").focus());
+    press("ArrowDown");
+    expect(document.activeElement).toBe(plug(section, "Swing"));
+    expect(stops()[0]).toBe("Swing");
+    press("End");
+    press("ArrowRight");
+    expect(document.activeElement).toBe(plug(section, TOOLS[TOOLS.length - 1]));
+    press("Home");
+    expect(document.activeElement).toBe(plug(section, "Java"));
+  });
 });

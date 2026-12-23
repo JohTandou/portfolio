@@ -1,6 +1,6 @@
 import { passage } from "../engine/journey";
 import { smooth, type RideScene } from "../engine/ride";
-import { createDistrict } from "./district";
+import { DISTRICT_SHADER, districtUniforms } from "./district";
 import { createTripScene } from "./trip";
 
 /** Place de la rue dans la bande : c'est là que les viseurs font le point. */
@@ -14,7 +14,8 @@ export function createPassageScene(parts: RideScene) {
     name: "passage",
     state: passage,
     priority: 2,
-    build: createDistrict,
+    shader: DISTRICT_SHADER,
+    uniforms: districtUniforms,
     animate(uniforms, seconds) {
       passage.signal = Math.max(0, passage.signal - seconds / 1.3);
       passage.beat *= Math.exp(-seconds * 7);

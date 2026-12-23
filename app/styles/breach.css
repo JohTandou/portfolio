@@ -1,0 +1,40 @@
+/* Code Konami : négatif de la ville, puis terminal caché. */
+
+/* Sur la racine : un filtre posé sur body décrocherait la navigation fixe */
+html:has(.breach) { filter: invert(1) hue-rotate(180deg); }
+
+.breach {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  mix-blend-mode: difference;
+  background: repeating-linear-gradient(0deg, transparent 0 2px, rgb(62 207 178 / 0.12) 2px 4px);
+  animation: breach 2s linear both;
+}
+@keyframes breach {
+  0%, 100% { opacity: 0; }
+  20%, 80% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.terminal {
+  width: min(40rem, calc(100vw - 2.5rem));
+  margin: auto;
+  border: 1px solid var(--color-accent-1);
+  background: linear-gradient(180deg, var(--color-bg-elevated), var(--color-bg-deep) 60%);
+  color: var(--color-text-high);
+  animation: nappe 0.45s var(--chute);
+}
+.terminal::backdrop { background: rgb(10 14 20 / 0.92); }
+.terminal__screen {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  padding: clamp(1.5rem, 5vw, 3rem);
+  font-family: var(--font-terminal);
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+.terminal__alert { font-size: 2.5rem; line-height: 1; color: var(--color-accent-1); }
+.terminal .button { margin-top: 1.25rem; }

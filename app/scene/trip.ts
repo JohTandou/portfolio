@@ -1,8 +1,9 @@
-import { Texture, type Mesh, type OGLRenderingContext } from "ogl";
+import { Mesh, Program, Texture, Triangle, type OGLRenderingContext } from "ogl";
 import type { TripState } from "../engine/journey";
 import { onTick } from "../engine/clock";
 import { NARROW, type RideScene } from "../engine/ride";
-import { loadImage, openRig, type Tenant } from "./rig";
+import { TRIP_VERTEX } from "./chunks";
+import { loadPixels, openRig, type Tenant } from "./rig";
 
 /* ============================================================
    La scène d'un trajet, locataire du canvas (voir rig.ts).
@@ -15,8 +16,11 @@ interface TripOptions extends RideScene {
   state: TripState;
   /** Quand deux lieux se touchent, le plus prioritaire reçoit le canvas. */
   priority: number;
-  build: (gl: OGLRenderingContext, plates: Texture[], masks: Texture[]) => Mesh;
-  /** Uniforms propres à ce trajet, écrits à chaque image. */
+  /** Shader de fragments : le dessin des lieux de ce trajet. */
+  shader: string;
+  /** Uniforms propres à ce trajet, en plus des communs. */
+  uniforms: (gl: OGLRenderingContext) => Record<string, { value: unknown }>;
+  /** Écrit les uniforms propres à ce trajet, à chaque image. */
   animate: (uniforms: Record<string, { value: unknown }>, seconds: number) => void;
   /** Le canvas vient d'arriver ou de changer de taille. */
   onAttach?: (uniforms: Record<string, { value: unknown }>, gl: OGLRenderingContext) => void;
@@ -31,8 +35,8 @@ const nextFrame = () => new Promise<void>((resolve) => {
   });
 });
 
-/** Uniforms que tout shader de trajet doit déclarer. */
-export function tripUniforms(plates: Texture[], masks: Texture[]) {
+/** Uniforms que tout shader de trajet déclare. */
+function tripUniforms(plates: Texture[], masks: Texture[]) {
   return {
     ...Object.fromEntries(plates.map((value, index) => [`tPlate${index}`, { value }])),
     ...Object.fromEntries(masks.map((value, index) => [`tMask${index}`, { value }])),
@@ -48,25 +52,50 @@ export function tripUniforms(plates: Texture[], masks: Texture[]) {
   };
 }
 
+/** Compile le shader sans bloquer la page. La carte graphique garde le résultat :
+ *  quand OGL redemande le même programme, il est déjà prêt. Sans cette avance,
+ *  la première compilation fige le défilement jusqu'à 400 ms sur téléphone. */
+async function compileAhead(gl: OGLRenderingContext, sources: { vertex: string; fragment: string }) {
+  const parallel = gl.getExtension("KHR_parallel_shader_compile") as { COMPLETION_STATUS_KHR: number } | null;
+  if (!parallel) return;
+  const program = gl.createProgram()!;
+  for (const [type, source] of [[gl.VERTEX_SHADER, sources.vertex], [gl.FRAGMENT_SHADER, sources.fragment]] as const) {
+    const shader = gl.createShader(type)!;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  while (!gl.isContextLost() && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) await nextFrame();
+  return () => gl.deleteProgram(program);
+}
+
 export async function createTripScene(options: TripOptions): Promise<{ destroy: () => void } | null> {
   const { slot, state } = options;
   /* Les lieux suivants attendent hors champ : laissées en chargement différé,
      leurs images n'arriveraient jamais et la scène non plus */
   options.images.forEach((image) => { image.loading = "eager"; });
   const [plates, masks] = await Promise.all([
-    Promise.all(options.images.map((image) => image.decode().then(() => loadImage(image.currentSrc || image.src)))),
-    Promise.all(options.maskSrcs.map(loadImage)),
+    Promise.all(options.images.map((image) => image.decode().then(() => loadPixels(image.currentSrc || image.src)))),
+    Promise.all(options.maskSrcs.map(loadPixels)),
   ]);
   const rig = openRig();
   if (!rig) return null;
   const { renderer, gl } = rig;
 
+  const source = { vertex: TRIP_VERTEX, fragment: options.shader };
+  const releaseAdvance = await compileAhead(gl, source);
+
+  /* OGL les accepte, ses types ne les connaissent pas encore */
+  const pixels = (image: ImageBitmap | HTMLImageElement) => image as HTMLImageElement;
+  const plateWidth = plates[0].width;
   const plateTextures = plates.map((image) => new Texture(gl, {
-    image, flipY: false, minFilter: gl.LINEAR_MIPMAP_LINEAR, generateMipmaps: true,
+    image: pixels(image), flipY: false, minFilter: gl.LINEAR_MIPMAP_LINEAR, generateMipmaps: true,
   }));
   const maskTextures = masks.map((image) => new Texture(gl, {
     /* Niveaux réduits : la mise au point lit les contours adoucis */
-    image, flipY: false, minFilter: gl.LINEAR_MIPMAP_LINEAR, generateMipmaps: true,
+    image: pixels(image), flipY: false, minFilter: gl.LINEAR_MIPMAP_LINEAR, generateMipmaps: true,
   }));
   /* Une image envoyée au processeur graphique par affichage : toutes ensemble,
      elles figeraient le défilement une demi-seconde sur un téléphone */
@@ -74,9 +103,14 @@ export async function createTripScene(options: TripOptions): Promise<{ destroy: 
     await nextFrame();
     texture.update();
   }
+  /* La carte graphique a sa copie : on rend la mémoire, précieuse sur téléphone */
+  [...plates, ...masks].forEach((image) => { if (image instanceof ImageBitmap) image.close(); });
   await nextFrame();
-  const mesh = options.build(gl, plateTextures, maskTextures);
-  const { uniforms } = mesh.program;
+  const uniforms: Record<string, { value: unknown }> = { ...tripUniforms(plateTextures, maskTextures), ...options.uniforms(gl) };
+  const program = new Program(gl, { ...source, depthTest: false, depthWrite: false, uniforms });
+  releaseAdvance?.();
+  const mesh = new Mesh(gl, { geometry: new Triangle(gl), program });
+  mesh.frustumCulled = false;
   const narrowQuery = window.matchMedia(NARROW);
 
   function attach() {
@@ -145,7 +179,7 @@ export async function createTripScene(options: TripOptions): Promise<{ destroy: 
       uniforms.uPresence.value = presence;
       uniforms.uLean.value = [pointer.leanX, pointer.leanY];
       uniforms.uPointer.value = [pointer.x, pointer.y, pointer.light];
-      uniforms.uLod.value = Math.max(0, Math.log2(plates[0].naturalWidth / (rects[2] * renderer.dpr)));
+      uniforms.uLod.value = Math.max(0, Math.log2(plateWidth / (rects[2] * renderer.dpr)));
       options.animate(uniforms, seconds);
       renderer.render({ scene: mesh });
     },

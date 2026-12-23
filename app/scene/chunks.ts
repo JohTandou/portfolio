@@ -121,3 +121,15 @@ float ripple(vec2 cell, float time) {
   return smoothstep(.045, 0., abs(radius - life * .36)) * (1. - life);
 }
 `;
+
+/** Lumière propre à un lieu : les images se ressemblent, l'éclairage les
+ *  distingue. Teintes de la palette, à luminosité égale. Demande RANDOM. */
+export const LIGHTING = /* glsl */ `
+const vec3 AMBER = vec3(.9098, .6588, .2196);  /* #E8A838 */
+const vec3 TEAL = vec3(.2431, .8118, .6980);   /* #3ECFB2 */
+const vec3 SILVER = vec3(.7843, .8353, .9020);
+vec3 relight(vec3 color, vec3 tint, float amount) {
+  float light = luminance(color);
+  return mix(color, tint * light / luminance(tint), amount * uPresence * (1. - .5 * smoothstep(.35, .85, light)));
+}
+`;

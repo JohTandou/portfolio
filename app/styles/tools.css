@@ -70,8 +70,7 @@
   font-weight: 500;
   line-height: 1.2;
 }
-.board__label span {
-  display: block;
+.board__label p {
   max-width: 11rem;
   margin-top: 0.35rem;
   font-family: var(--font-body);
@@ -160,7 +159,7 @@
 .board__readout::before {
   content: "";
   position: absolute;
-  inset: -0.75rem -1.25rem;
+  inset: -1.75rem -2.25rem;
   z-index: -1;
   background: rgb(10 14 20 / 0.94);
   filter: blur(0.9rem);
@@ -176,13 +175,13 @@
 @keyframes compte { from { clip-path: inset(0 0 100% 0); translate: 0 -0.3em; } to { clip-path: inset(0); } }
 
 @media (max-width: 899px), (max-aspect-ratio: 1/1) {
-  .tools { padding-bottom: 6rem; }
+  .tools { padding-bottom: 3.5rem; }
   .tools__head { width: auto; padding-top: 0; }
   .tools__title { font-size: clamp(2.75rem, 13vw, 5.5rem); }
   .board { display: none; }
   .tools__list { display: grid; gap: 3rem; margin-top: 2.5rem; }
   .board__label { font-size: 1.625rem; }
-  .board__label span { max-width: none; font-size: 1rem; }
+  .board__label p { max-width: none; font-size: 1rem; }
   .tools__list dl { margin-top: 0.75rem; }
   .tools__list dl > div {
     display: grid;

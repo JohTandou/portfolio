@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { passage } from "../engine/journey";
 import { usePatchbay } from "../hooks/usePatchbay";
+import { useRovingFocus } from "../hooks/useRovingFocus";
 import { COPY } from "../lib/copy";
 import { CABLES, PROJECTS, projectsUsing, TOOL_GROUPS, TOOLS } from "../lib/wiring";
 
@@ -32,7 +33,11 @@ export function TechArsenalSection() {
   const boardRef = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState<Plug>(DEFAULT_PLUG);
   const [aimed, setAimed] = useState<Plug | null>(null);
+  const toolsRef = useRef<HTMLDivElement>(null);
+  const projectsRef = useRef<HTMLUListElement>(null);
   usePatchbay(boardRef, CABLES);
+  useRovingFocus(toolsRef);
+  useRovingFocus(projectsRef);
 
   const active = aimed ?? pinned;
   const isLit = (cable: { tool: string; project: string }) => cable[active.kind] === active.id;
@@ -82,13 +87,13 @@ export function TechArsenalSection() {
           ))}
         </svg>
 
-        <div className="board__tools">
+        <div ref={toolsRef} className="board__tools" role="group" aria-label="Outils, flèches pour circuler">
           {TOOL_GROUPS.map(({ title, tools, alsoUses }) => (
             <div key={title} className="board__group">
-              <h3 className="board__label">
-                {title}
-                {alsoUses && <span>avec aussi {alsoUses.join(", ")}</span>}
-              </h3>
+              <div className="board__label">
+                <h3>{title}</h3>
+                {alsoUses && <p>avec aussi {alsoUses.join(", ")}</p>}
+              </div>
               <ul>
                 {tools.map((tool) => (
                   <li key={tool}>
@@ -112,7 +117,7 @@ export function TechArsenalSection() {
           <span className="board__subject">{readout.subject}</span>
         </p>
 
-        <ul className="board__projects" aria-label="Projets">
+        <ul ref={projectsRef} className="board__projects" aria-label="Projets, flèches pour circuler">
           {PROJECTS.map(({ id, name, context, tools }) => (
             <li key={id}>
               <button className="plug plug--project" {...plugProps({ kind: "project", id })}>
@@ -128,10 +133,10 @@ export function TechArsenalSection() {
       <div className="tools__list">
         {TOOL_GROUPS.map(({ title, tools, alsoUses }) => (
           <div key={title}>
-            <h3 className="board__label">
-              {title}
-              {alsoUses && <span>avec aussi {alsoUses.join(", ")}</span>}
-            </h3>
+            <div className="board__label">
+              <h3>{title}</h3>
+              {alsoUses && <p>avec aussi {alsoUses.join(", ")}</p>}
+            </div>
             <dl>
               {tools.filter(isWired).map((tool) => (
                 <div key={tool}>

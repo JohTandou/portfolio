@@ -38,22 +38,6 @@
   width: 12%;
   background: linear-gradient(90deg, transparent, var(--color-bg-deep) 42% 58%, transparent);
 }
-/* Lettres peintes sur le mur : la lumière du couloir les prend par la gauche */
-.voyage__sign {
-  position: absolute;
-  top: 17svh;
-  left: 0;
-  font-family: var(--font-display);
-  font-size: 14vw;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  white-space: nowrap;
-  color: transparent;
-  background: linear-gradient(96deg, #3ecfb2, #e6e6e6 34%, #9ca3af 78%, #6b7280);
-  background-clip: text;
-  visibility: hidden;
-}
 .voyage__slot, .voyage__veil { position: absolute; inset: 0; }
 
 /* Le hero est entièrement recouvert : on ne le laisse pas transparaître
@@ -82,7 +66,6 @@
     box-shadow: 0 0.75rem 1.5rem 1rem var(--color-bg-deep);
     mask-image: none;
   }
-  .voyage__sign { top: 36%; font-size: 24vw; }
   .voyage__veil {
     inset: -1px;
     background:

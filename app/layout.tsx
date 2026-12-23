@@ -17,6 +17,7 @@ import "./styles/roadmap.css";
 import "./styles/contact.css";
 import "./styles/footer.css";
 import "./styles/blackout.css";
+import "./styles/breach.css";
 
 import { satoshi } from "./fonts";
 import { ReducedMotionProvider } from "./providers/ReducedMotionProvider";
@@ -25,7 +26,7 @@ import { Navigation } from "./components/Navigation";
 import { GrainOverlay } from "./components/GrainOverlay";
 import { KonamiEasterEgg } from "./components/KonamiEasterEgg";
 import { Analytics } from "@vercel/analytics/react";
-import { buildSeoGraph } from "./lib/seo";
+import { buildSeoGraph, SEO_DESCRIPTION } from "./lib/seo";
 
 /* Configuration des polices Google avec next/font */
 const rajdhani = Rajdhani({
@@ -54,7 +55,7 @@ export const metadata: Metadata = {
     default: "Joh Tandou — Software Engineer Java & Full-Stack",
     template: "%s · Joh Tandou"
   },
-  description: "Portfolio de Joh Tandou — développeur full-stack créant des expériences interactives et des solutions logicielles sur mesure. Expertise Java, React, TypeScript, IA & LLM.",
+  description: SEO_DESCRIPTION,
   keywords: ["développeur full-stack", "react", "next.js", "java", "typescript", "intelligence artificielle", "LLM", "île-de-france", "portfolio"],
   authors: [{ name: "Joh Tandou", url: "https://jtandou.dev" }],
   creator: "Joh Tandou",
@@ -65,7 +66,7 @@ export const metadata: Metadata = {
     url: "https://jtandou.dev",
     siteName: "Joh Tandou Portfolio",
     title: "Joh Tandou — Software Engineer Java & Full-Stack",
-    description: "Portfolio de Joh Tandou — développeur full-stack créant des expériences interactives et des solutions logicielles sur mesure. Expertise Java, React, TypeScript, IA & LLM.",
+    description: SEO_DESCRIPTION,
     images: [
       {
         url: "/backgrounds/hero.jpg",
@@ -78,7 +79,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Joh Tandou — Software Engineer Java & Full-Stack",
-    description: "Portfolio de Joh Tandou — développeur full-stack créant des expériences interactives et des solutions logicielles sur mesure. Expertise Java, React, TypeScript, IA & LLM.",
+    description: SEO_DESCRIPTION,
     creator: "@johtnd",
     images: [
       {
@@ -123,17 +124,10 @@ export default function RootLayout({
             le minuteur rend la page lisible. */}
         <script dangerouslySetInnerHTML={{ __html: FIRST_PAINT_SCRIPT }} />
         <link rel="icon" href="/favicon.png" type="image/png" />
-        {/* fallback SVG conservé dans public/icon.svg */}
-
-        <link rel="stylesheet" href="/styles/glass-compat.v1.css" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(
-              buildSeoGraph(
-                "Portfolio de Joh Tandou — développeur full-stack créant des expériences interactives et des solutions logicielles sur mesure. Expertise Java, React, TypeScript, IA & LLM."
-              )
-            ),
+            __html: JSON.stringify(buildSeoGraph(SEO_DESCRIPTION)),
           }}
         />
       </head>
@@ -157,7 +151,7 @@ export default function RootLayout({
                 {children}
               </main>
 
-              {/* Easter egg Konami — glitch + console CTF */}
+              {/* Code Konami : négatif, puis terminal caché */}
               <KonamiEasterEgg />
           </LenisProvider>
         </ReducedMotionProvider>

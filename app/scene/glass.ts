@@ -1,6 +1,4 @@
-import { Mesh, Program, Triangle, type OGLRenderingContext, type Texture } from "ogl";
-import { PANE, RANDOM, TRIP_VERTEX, WATER } from "./chunks";
-import { tripUniforms } from "./trip";
+import { LIGHTING, PANE, RANDOM, WATER } from "./chunks";
 
 /* ============================================================
    À l'abri : la pluie ne tombe plus, elle coule sur les vitres.
@@ -10,7 +8,7 @@ import { tripUniforms } from "./trip";
    mouillé, bleu = premier plan.
    ============================================================ */
 
-const FRAGMENT = /* glsl */ `#version 300 es
+export const GLASS_SHADER = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 vPixel;
 out vec4 fragColor;
@@ -41,6 +39,7 @@ const vec3 LAMPS[5] = vec3[5](
 );
 
 ${RANDOM}
+${LIGHTING}
 
 vec3 plate(int index, vec2 uv, float lod) {
   uv = clamp(uv, vec2(.001), vec2(.999));
@@ -110,6 +109,8 @@ void main() {
     color *= 1. + warmth * uPresence * (.10 * sin(uTime * 1.3 + uv.x * 9.) - dip * .16);
   }
 
+  if (index == 2) color = relight(color, AMBER, .42);
+
   /* Le curseur porte une faible lumière : le mur et le sol y répondent */
   vec2 toPointer = (vPixel - uPointer.xy) / uResolution.y;
   color *= 1. + exp(-dot(toPointer, toPointer) * 16.) * uPointer.z * uPresence * .55;
@@ -123,15 +124,5 @@ void main() {
   fragColor = vec4(color, 1.);
 }`;
 
-export function createGlass(gl: OGLRenderingContext, plates: Texture[], masks: Texture[]) {
-  const program = new Program(gl, {
-    vertex: TRIP_VERTEX,
-    fragment: FRAGMENT,
-    depthTest: false,
-    depthWrite: false,
-    uniforms: { ...tripUniforms(plates, masks), uStep: { value: -1 } },
-  });
-  const mesh = new Mesh(gl, { geometry: new Triangle(gl), program });
-  mesh.frustumCulled = false;
-  return mesh;
-}
+/** Uniforms propres à ce trajet, en plus de ceux de trip.ts. */
+export const glassUniforms = () => ({ uStep: { value: -1 } });

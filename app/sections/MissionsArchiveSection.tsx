@@ -65,7 +65,7 @@ export function MissionsArchiveSection() {
       <div className="missions__lead" data-mission={LEAD.id}>
         <h2 id="missions-title" className="missions__title" data-fall="lines">{COPY.missionsSubtitle}</h2>
         <h3 className="missions__name"><span data-flip-id={`name-${LEAD.id}`}>{LEAD.name}</span></h3>
-        <p className="missions__pitch" data-fall="lines">{LEAD.briefing}</p>
+        <p className="missions__pitch" data-fall="lines">{LEAD.pitch}</p>
         <div className="missions__actions">
           <a className="button" href={`#mission-${LEAD.id}`} aria-haspopup="dialog" onClick={(event) => openFrom(event, LEAD.id)}>
             <span>Ouvrir le dossier</span>
@@ -92,6 +92,7 @@ export function MissionsArchiveSection() {
             >
               <span className="index__name"><span data-flip-id={`name-${mission.id}`}>{mission.name}</span></span>
               <span className="index__kind">{mission.kind}</span>
+              <span className="index__pitch">{mission.pitch}</span>
               <span className="font-mono index__period">{formatTimeline(mission.timeline)}</span>
             </a>
           </li>

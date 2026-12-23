@@ -120,3 +120,17 @@
   .horizon:nth-child(2) .horizon__when { font-size: clamp(2.75rem, 13vw, 6rem); }
   .horizon:nth-child(3) .horizon__when { font-size: clamp(2rem, 9vw, 4rem); }
 }
+
+/* Sans la caméra, le titre arrive avant que les néons du lieu précédent ne
+   soient éteints : il apporte son ombre avec lui. */
+@media (prefers-reduced-motion: reduce) {
+  .horizons__head { position: relative; isolation: isolate; }
+  .horizons__head::before {
+    content: "";
+    position: absolute;
+    inset: -1.5rem -2rem;
+    z-index: -1;
+    background: rgb(10 14 20 / 0.9);
+    filter: blur(1rem);
+  }
+}
