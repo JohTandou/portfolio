@@ -57,6 +57,17 @@ export async function OPTIONS() {
 }
 
 export async function POST(req: NextRequest) {
+  /* Avant le compteur de tentatives : sans clé, rien ne peut partir. Un 429 au
+     4e essai laisserait croire que les trois premiers messages sont arrivés. */
+  if (!process.env.RESEND_API_KEY && process.env.NODE_ENV === "production") {
+    // eslint-disable-next-line no-console
+    console.error("[contact] Envoi impossible — RESEND_API_KEY absente en production");
+    return NextResponse.json(
+      { success: false, message: "Envoi indisponible" },
+      { status: 503, headers: corsHeaders }
+    );
+  }
+
   try {
     const ip = getClientIp(req);
     const { allowed } = checkRateLimit(ip);

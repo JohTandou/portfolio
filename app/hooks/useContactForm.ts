@@ -13,8 +13,9 @@ const EMPTY: Values = { nom: "", email: "", entreprise: "", sujet: "", message: 
 const EMAIL = "johtandou@gmail.com";
 
 const FAILURES = {
-  tooMany: `Trois messages sont déjà partis d’ici. Patientez un quart d’heure, ou écrivez-moi à ${EMAIL}. Votre texte est conservé.`,
+  tooMany: `Trois envois ont déjà été tentés d’ici. Patientez un quart d’heure, ou écrivez-moi à ${EMAIL}. Votre texte est conservé.`,
   server: `Votre message n’est pas parti, le service d’envoi n’a pas répondu. Réessayez, ou écrivez-moi à ${EMAIL}. Votre texte est conservé.`,
+  unavailable: `Votre message n’est pas parti, l’envoi depuis cette page est indisponible. Écrivez-moi à ${EMAIL}, je vous lirai là-bas. Votre texte est conservé.`,
   network: `Votre message n’est pas parti, la connexion semble coupée. Vérifiez-la, puis réessayez. Votre texte est conservé.`,
 };
 
@@ -90,6 +91,7 @@ export function useContactForm() {
         body: JSON.stringify(values),
       });
       if (response.status === 429) return fail(FAILURES.tooMany);
+      if (response.status === 503) return fail(FAILURES.unavailable);
       const answer = await response.json().catch(() => ({ success: false }));
       if (!answer.success) return fail(FAILURES.server);
       setStatus("success");
