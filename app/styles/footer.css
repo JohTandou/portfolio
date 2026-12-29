@@ -57,6 +57,8 @@
   gap: 2rem;
 }
 .footer__links { display: flex; gap: clamp(1.5rem, 3vw, 3.5rem); font-family: var(--font-display); font-size: var(--t-m); font-weight: 700; line-height: 1.5; }
+/* Le doigt a 44 px de haut, le soulignement reste collé au mot */
+.footer__link { display: inline-flex; align-items: center; min-height: 44px; }
 .footer__credit { font-size: 0.9375rem; color: var(--color-text-mid); }
 .footer__back { justify-self: end; font-weight: 700; line-height: 1.75rem; }
 
@@ -73,7 +75,7 @@
   .footer__name { inset: auto 1.25rem 43%; font-size: calc((100vw - 2.5rem) / 4.7); }
   .footer__mirror { visibility: visible !important; }
   /* Le bas de l'écran appartient à la barre de navigation */
-  .footer__row { inset: auto 1.25rem 6.5rem; grid-template-columns: 1fr; gap: 0.9rem; }
+  .footer__row { inset: auto 1.25rem 6.5rem; grid-template-columns: 1fr; gap: 0.35rem; }
   .footer__links { justify-content: space-between; gap: 1rem; font-size: 1.5rem; }
   .footer__back { justify-self: start; }
 }

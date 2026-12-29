@@ -22,7 +22,7 @@ export interface RoadmapTexts {
 export interface PortfolioCopy {
   /* Hero */
   heroTitle: string;
-  heroSubtitle: string;
+  heroSubtitle: (cdiDuration: string) => string;
   heroTagline: string;
   heroStack: string;
 
@@ -59,8 +59,8 @@ export interface PortfolioCopy {
 
 export const COPY: PortfolioCopy = {
   heroTitle: "Software Engineer, Java & Full-Stack",
-  heroSubtitle:
-    "3 ans d’expérience (dont 2 ans 7 mois en CDI) sur des applications métier, des interfaces web et des produits mis en production.",
+  heroSubtitle: (cdiDuration) =>
+    `3 ans d’expérience (dont ${cdiDuration} en CDI) sur des applications métier, des interfaces web et des produits mis en production.`,
   heroTagline:
     "Du desktop Java/Swing au SaaS full-stack\u00a0: je construis des applications qui résistent au réel.",
   heroStack: "Java/Swing · Angular · React/Next.js · Python/FastAPI · SQL",

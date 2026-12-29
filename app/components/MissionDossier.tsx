@@ -4,7 +4,11 @@ import { MissionPlan } from "./MissionPlan";
 
 /* Le dossier d'une mission : son plan en ouverture, puis les faits. */
 
-const STATUS_LABEL = { shipped: "En production", "in-progress": "En cours", archived: "Terminé" } as const;
+/** La période est celle du projet, jamais celle de la mise en ligne. */
+const describePeriod = ({ status, timeline }: MissionEntry) => {
+  const period = formatTimeline(timeline);
+  return status === "shipped" ? `Projet ${period}, en production` : `${status === "archived" ? "Terminé" : "En cours"}, ${period}`;
+};
 
 /** Un lien dit où il mène, jamais « SAAS_URL ». */
 export function describeAccess({ label, url, type }: MissionEntry["access"][number]) {
@@ -34,7 +38,7 @@ export function MissionDossier({ mission, next, isOpen, onNext }: MissionDossier
         <div className="dossier__card" data-dossier-item="">
           <p className="dossier__kind">{mission.kind}</p>
           <p className="font-mono dossier__period">
-            {isStudy ? "" : `${STATUS_LABEL[mission.status]}, `}{formatTimeline(mission.timeline)}
+            {isStudy ? formatTimeline(mission.timeline) : describePeriod(mission)}
           </p>
         </div>
       </header>

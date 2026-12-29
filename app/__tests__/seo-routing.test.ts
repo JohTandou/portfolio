@@ -101,24 +101,24 @@ describe("Root layout metadata (/)", () => {
     expect(metadata.creator).toBe("Joh Tandou");
   });
 
-  it("should define OG images with URL /backgrounds/hero.jpg, width 1200 and height 630", async () => {
+  it("should define OG images with URL /og.jpg, width 1200 and height 630", async () => {
     const { metadata } = await import("../layout");
     expect(metadata.openGraph?.images).toBeDefined();
     const images = metadata.openGraph!.images;
     expect(Array.isArray(images)).toBe(true);
     const first = images![0] as Record<string, unknown>;
-    expect(first.url).toBe("/backgrounds/hero.jpg");
+    expect(first.url).toBe("/og.jpg");
     expect(first.width).toBe(1200);
     expect(first.height).toBe(630);
   });
 
-  it("should define Twitter images with URL /backgrounds/hero.jpg", async () => {
+  it("should define Twitter images with URL /og.jpg", async () => {
     const { metadata } = await import("../layout");
     expect(metadata.twitter?.images).toBeDefined();
     const images = metadata.twitter!.images;
     expect(Array.isArray(images)).toBe(true);
     const first = images![0] as Record<string, unknown>;
-    expect(first.url).toBe("/backgrounds/hero.jpg");
+    expect(first.url).toBe("/og.jpg");
   });
 });
 

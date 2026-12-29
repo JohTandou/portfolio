@@ -26,7 +26,7 @@ import { Navigation } from "./components/Navigation";
 import { GrainOverlay } from "./components/GrainOverlay";
 import { KonamiEasterEgg } from "./components/KonamiEasterEgg";
 import { Analytics } from "@vercel/analytics/react";
-import { buildSeoGraph, SEO_DESCRIPTION } from "./lib/seo";
+import { buildSeoGraph, OG_IMAGE, SEO_DESCRIPTION } from "./lib/seo";
 
 /* Configuration des polices Google avec next/font */
 const rajdhani = Rajdhani({
@@ -67,26 +67,14 @@ export const metadata: Metadata = {
     siteName: "Joh Tandou Portfolio",
     title: "Joh Tandou — Software Engineer Java & Full-Stack",
     description: SEO_DESCRIPTION,
-    images: [
-      {
-        url: "/backgrounds/hero.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Joh Tandou — Software Engineer Java & Full-Stack",
-      },
-    ],
+    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "Joh Tandou — Software Engineer Java & Full-Stack",
     description: SEO_DESCRIPTION,
     creator: "@johtnd",
-    images: [
-      {
-        url: "/backgrounds/hero.jpg",
-        alt: "Joh Tandou — Software Engineer Java & Full-Stack",
-      },
-    ],
+    images: [OG_IMAGE],
   },
   robots: {
     index: true,

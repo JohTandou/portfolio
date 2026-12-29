@@ -55,11 +55,11 @@ export type SeoLanguage = (typeof SEO_LANGUAGES)[number];
 // ─── Open Graph — image de partage ───────────────────────────────────
 
 /** Configuration de l'image Open Graph.
- *  Utilise l'image hero existante pour la cohérence visuelle.
+ *  Composée dans le style du hero : nom, métier, 1200 × 630.
  *  URL relative car toujours sur le même domaine. */
 export const OG_IMAGE = {
-  /** Chemin de l'image de partage (image hero du site) */
-  url: "/backgrounds/hero.jpg" as const,
+  /** Chemin de l'image de partage (public/og.jpg) */
+  url: "/og.jpg" as const,
   /** Largeur en pixels (standard OG) */
   width: 1200,
   /** Hauteur en pixels (standard OG) */

@@ -20,7 +20,7 @@ const PLATE = {
   quality: 75,
 } as const;
 
-export function HeroSection() {
+export function HeroSection({ cdiDuration }: { cdiDuration: string }) {
   const { sectionRef, progressRef, mode } = useHeroScene();
 
   return (
@@ -56,7 +56,7 @@ export function HeroSection() {
                 <li><TravelLink className="link" to="experience">Talan</TravelLink> SNCF et R&amp;D, en CDI</li>
                 <li><TravelLink className="link" to="missions">TopSeeker</TravelLink> SaaS en production, 100+&nbsp;utilisateurs</li>
               </ul>
-              <p data-fall="lines">{COPY.heroSubtitle}</p>
+              <p data-fall="lines">{COPY.heroSubtitle(cdiDuration)}</p>
               <p className="font-mono hero__stack" data-fall="lines">{/* Le séparateur reste en fin de ligne, jamais au début */}
               {COPY.heroStack.replaceAll(" ·", "\u00a0·")}</p>
             </div>

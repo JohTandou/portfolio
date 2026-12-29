@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import {
   SEO_DOMAIN,
@@ -85,13 +86,20 @@ describe("SEO_LANGUAGES", () => {
 /* 4. OG_IMAGE — configuration de l'image de partage                   */
 /* ------------------------------------------------------------------ */
 describe("OG_IMAGE", () => {
-  it('should have url "/backgrounds/hero.jpg"', () => {
-    expect(OG_IMAGE.url).toBe("/backgrounds/hero.jpg");
+  it('should have url "/og.jpg"', () => {
+    expect(OG_IMAGE.url).toBe("/og.jpg");
   });
 
   it("should have width 1200 and height 630", () => {
     expect(OG_IMAGE.width).toBe(1200);
     expect(OG_IMAGE.height).toBe(630);
+  });
+
+  it("annonce les dimensions réelles du fichier servi", () => {
+    const file = readFileSync(`public${OG_IMAGE.url}`);
+    /* En-tête d'image JPEG (FFC0 ou FFC2) : hauteur puis largeur */
+    const frame = Math.max(file.indexOf("ffc0", 0, "hex"), file.indexOf("ffc2", 0, "hex"));
+    expect([file.readUInt16BE(frame + 7), file.readUInt16BE(frame + 5)]).toEqual([OG_IMAGE.width, OG_IMAGE.height]);
   });
 
   it("should have a descriptive alt text containing the name", () => {

@@ -1,5 +1,8 @@
 import { ExperienceEntry } from "../types";
 
+/** Premier mois en CDI : la première mission chez Talan. */
+export const CDI_START_DATE = "04/2024";
+
 export const EXPERIENCE_DATA: ExperienceEntry[] = [
   {
     id: "talan-sncf",
@@ -29,7 +32,7 @@ export const EXPERIENCE_DATA: ExperienceEntry[] = [
     role: "Angular Software Engineer",
     client: "R&D",
     location: "Paris",
-    startDate: "04/2024",
+    startDate: CDI_START_DATE,
     endDate: "06/2024",
     status: "completed",
     mission:
