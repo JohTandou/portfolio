@@ -3,6 +3,7 @@
 
    Couvre strictement :
    - Simulation sans RESEND_API_KEY → 200, aucune PII dans console.log
+   - Production sans RESEND_API_KEY → 503, jamais un faux succès
    - Validation Zod → 400 avec erreurs par champ
    - Rate limiting → 429 au 4e appel depuis la même IP
    - Envoi via Resend quand RESEND_API_KEY est définie
@@ -47,6 +48,7 @@ function createMockRequest(
 beforeEach(async () => {
   vi.resetModules();
   vi.unmock("resend");
+  vi.unstubAllEnvs();
   delete process.env.RESEND_API_KEY;
   /* Garantit le destinataire de repli dans les tests */
   delete process.env.CONTACT_TO_EMAIL;
@@ -57,6 +59,7 @@ beforeEach(async () => {
 /* ------------------------------------------------------------------ */
 describe("POST /api/contact — simulation (sans RESEND_API_KEY)", () => {
   it("retourne 200 avec success:true et ne logue aucune PII", async () => {
+    vi.stubEnv("NODE_ENV", "development");
     /* Import dynamique APRÈS resetModules = module frais */
     const { POST } = await import("../route");
 
@@ -89,6 +92,39 @@ describe("POST /api/contact — simulation (sans RESEND_API_KEY)", () => {
     expect(allLogs).toContain("RESEND_API_KEY absente");
 
     consoleSpy.mockRestore();
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* 1bis. Production sans RESEND_API_KEY : le message n'est pas parti    */
+/* ------------------------------------------------------------------ */
+describe("POST /api/contact — production sans RESEND_API_KEY", () => {
+  it("retourne 503 à chaque essai, sans PII dans les logs", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { POST } = await import("../route");
+    const visitor = {
+      nom: "Jean Dupont",
+      email: "jean.dupont@example.com",
+      entreprise: "ACME Corp",
+      sujet: "Opportunité professionnelle",
+      message: "Bonjour, voici un message suffisamment long pour être valide.",
+    };
+
+    /* Au 4e essai, un 429 ferait croire que des messages sont déjà partis */
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const res = await POST(createMockRequest(visitor, "203.0.113.7") as any);
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ success: false, message: "Envoi indisponible" });
+      expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    }
+
+    const allLogs = consoleErrorSpy.mock.calls.flat().join(" ");
+    expect(allLogs).toContain("RESEND_API_KEY absente");
+    for (const personal of [...Object.values(visitor), "203.0.113.7"]) {
+      expect(allLogs).not.toContain(personal);
+    }
+    consoleErrorSpy.mockRestore();
   });
 });
 

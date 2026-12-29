@@ -125,6 +125,7 @@ describe("ContactTerminalSection", () => {
   it.each([
     ["trop de messages", respond(429, {}), "Patientez un quart d’heure"],
     ["service en panne", respond(500, { success: false }), "le service d’envoi n’a pas répondu"],
+    ["envoi indisponible", respond(503, { success: false }), "Écrivez-moi à johtandou@gmail.com"],
     ["réseau coupé", vi.fn(async () => { throw new TypeError("réseau"); }), "la connexion semble coupée"],
   ])("%s : explique quoi faire et garde le texte", async (_, send, explanation) => {
     vi.stubGlobal("fetch", send);
@@ -133,5 +134,7 @@ describe("ContactTerminalSection", () => {
     await settle(() => expect(alertText()).toContain(explanation));
     expect(alertText()).toContain("Votre texte est conservé");
     expect(field("message").value).toBe(COMPLETE.message);
+    expect(section.querySelector(".receipt")).toBeNull();
+    expect(section.querySelector('a[href="mailto:johtandou@gmail.com"]')).not.toBeNull();
   });
 });
