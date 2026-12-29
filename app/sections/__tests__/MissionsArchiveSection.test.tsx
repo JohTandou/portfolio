@@ -83,6 +83,12 @@ describe("MissionsArchiveSection", () => {
     });
   });
 
+  it("date le projet, pas sa mise en ligne", () => {
+    render(<MissionsArchiveSection />);
+    const article = document.querySelector("#dossier-bible-ai")!.closest("article")!;
+    expect(article.querySelector(".dossier__period")!.textContent).toBe("Projet depuis mars 2026, en production");
+  });
+
   it("ne met en avant que des chiffres déjà écrits dans les faits", () => {
     MISSIONS_DATA.forEach(({ highlight, briefing, objectives }) => {
       if (!highlight) return;

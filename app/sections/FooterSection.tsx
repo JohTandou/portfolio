@@ -26,12 +26,12 @@ export function FooterSection() {
         <ul className="footer__links">
           {LINKS.map(({ label, href }) => (
             <li key={label}>
-              <a className="link" href={href} {...(href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}>{label}</a>
+              <a className="footer__link" href={href} {...(href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}><span className="link">{label}</span></a>
             </li>
           ))}
         </ul>
         <p className="footer__credit">© 2026. Conçu et développé par Joh Tandou.</p>
-        <TravelLink to="hero" className="link footer__back">Remonter sous la pluie</TravelLink>
+        <TravelLink to="hero" className="footer__link footer__back"><span className="link">Remonter sous la pluie</span></TravelLink>
       </div>
     </footer>
   );

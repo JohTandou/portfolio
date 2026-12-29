@@ -55,12 +55,12 @@ export const MISSIONS_DATA: MissionEntry[] = [
     missionId: "#003",
     codename: "SCRIPTURA",
     name: "Scriptura",
-    kind: "Application d’étude assistée par IA, projet personnel",
+    kind: "Étude de la Bible, en ligne sur scripturabible.fr",
     classification: "PERSONAL · APP D'ÉTUDE IA",
-    status: "in-progress",
+    status: "shipped",
     timeline: "03/2026 → EN COURS",
     briefing:
-      "Application d'étude et de méditation assistée par IA. Exploration spirituelle augmentée par la technologie.",
+      "Application d’étude et de méditation de la Bible, assistée par IA. 30 jours offerts pour l’essayer, sans carte bancaire.",
     pitch:
       "Recherche par le sens, plans de lecture sur mesure, réponses dont on peut vérifier les sources.",
     objectives: [
@@ -69,9 +69,10 @@ export const MISSIONS_DATA: MissionEntry[] = [
       "Chatbot théologique avec sources vérifiables",
       "Synchronisation cross-device",
     ],
+    highlight: { value: "30", label: "jours offerts pour l’essayer" },
     arsenal: ["Flutter", "Supabase", "FastAPI", "Render", "Vercel"],
     access: [
-      { label: "SAAS_URL", url: "https://scriptura-bible.vercel.app", type: "demo" },
+      { label: "SAAS_URL", url: "https://scripturabible.fr", type: "demo" },
     ],
   },
   {

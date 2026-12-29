@@ -73,16 +73,18 @@ describe('missions lib', () => {
     expect(ghLink).toBeUndefined();
   });
 
-  it('SCRIPTURA #003 : in-progress, app détude IA, lien SAAS_URL scriptura-bible.vercel.app', () => {
+  it('SCRIPTURA #003 : en ligne sur scripturabible.fr, essai de 30 jours, sans prix annoncé', () => {
     const entry = MISSIONS_DATA.find((m) => m.missionId === '#003');
     expect(entry).toBeDefined();
     expect(entry!.codename).toBe('SCRIPTURA');
-    expect(entry!.status).toBe('in-progress');
+    expect(entry!.status).toBe('shipped');
+    expect(entry!.highlight).toEqual({ value: '30', label: 'jours offerts pour l’essayer' });
+    expect(JSON.stringify(entry)).not.toMatch(/€|abonnement|utilisateurs/i);
     expect(entry!.classification).toContain('PERSONAL');
     // Lien SAAS_URL
     const saasLink = entry!.access.find((a) => a.type === 'demo');
     expect(saasLink).toBeDefined();
-    expect(saasLink!.url).toBe('https://scriptura-bible.vercel.app');
+    expect(saasLink!.url).toBe('https://scripturabible.fr');
     // Pas de lien GitHub
     const ghLink = entry!.access.find((a) => a.type === 'github');
     expect(ghLink).toBeUndefined();

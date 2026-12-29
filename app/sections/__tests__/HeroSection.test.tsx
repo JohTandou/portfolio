@@ -24,7 +24,7 @@ let root: Root;
 
 async function renderHero() {
   await act(async () => {
-    root.render(<HeroSection />);
+    root.render(<HeroSection cdiDuration="2 ans 8 mois" />);
   });
   /* L'import différé de la scène se résout après le rendu */
   await act(async () => {
@@ -63,7 +63,7 @@ describe("HeroSection — contenu", () => {
     await renderHero();
     const texts = Array.from(container.querySelectorAll("p"), (p) => p.textContent);
     expect(texts).toContain(
-      "3 ans d’expérience (dont 2 ans 7 mois en CDI) sur des applications métier, des interfaces web et des produits mis en production.",
+      "3 ans d’expérience (dont 2 ans 8 mois en CDI) sur des applications métier, des interfaces web et des produits mis en production.",
     );
     const stack = Array.from(container.querySelectorAll("p.font-mono"), (p) => p.textContent?.replaceAll("\u00a0", " "));
     expect(stack).toContain("Java/Swing · Angular · React/Next.js · Python/FastAPI · SQL");
